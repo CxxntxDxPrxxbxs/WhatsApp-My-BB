@@ -114,7 +114,7 @@ local Strings = {
         farm_autojoin = "Auto join Brawls",
         farm_autojoin_desc = "Joins brawls automatically when the prompt appears",
         farm_autowin = "Auto Win Brawls",
-        farm_autowin_desc = "Win fights automatically",
+        farm_autowin_desc = "Pauses your farm, wins the brawl and returns to where you were",
         farm_autowin_farm = "Auto Win Brawl With Farm",
         farm_autowin_farm_desc = "Pauses your farm, wins the brawl and goes back to farming where you were",
         farm_rocks = "Rocks",
@@ -608,7 +608,7 @@ local Strings = {
         farm_autojoin = "Auto unirse a la pelea",
         farm_autojoin_desc = "Se une automáticamente a las peleas cuando aparece el aviso",
         farm_autowin = "Auto ganar peleas",
-        farm_autowin_desc = "Gana las peleas automáticamente",
+        farm_autowin_desc = "Pausa tu farmeo, gana la brawl y vuelve a donde estabas",
         farm_autowin_farm = "Auto Win Brawl With Farm",
         farm_autowin_farm_desc = "Pausa tu farmeo, gana la brawl y vuelve a farmear donde estabas",
         farm_rocks = "Rocas",
@@ -1554,7 +1554,12 @@ do
 end
 
 local loaded, windUiResult = pcall(function()
-    return loadstring(Util.httpGet(Config.WindUiUrl))()
+    local source = Util.httpGet(Config.WindUiUrl)
+    source = source:gsub(
+        "ap%(az%.ImageLabel,0%.17,{ImageTransparency=0%.8}%)%:Play%(%)",
+        "if az:FindFirstChild(\"ImageLabel\") then ap(az.ImageLabel,0.17,{ImageTransparency=0.8}):Play() end"
+    )
+    return loadstring(source)()
 end)
 if not loaded or type(windUiResult) ~= "table" then
     return
@@ -1630,17 +1635,18 @@ local windowConfig = {
     Icon = "layout-dashboard",
     Author = "Muscle Legends Version",
     Folder = "MySuperHub",
-    Size = UDim2.fromOffset(580, 460),
-    MinSize = Vector2.new(560, 350),
+    Size = UDim2.fromOffset(620, 460),
+    MinSize = Vector2.new(600, 350),
     MaxSize = Vector2.new(850, 560),
     ToggleKey = Enum.KeyCode.Q,
     Transparent = Logger.getPlatform() ~= "Mobile",
     Theme = themeName,
     Resizable = true,
-    SideBarWidth = 200,
+    SideBarWidth = 220,
     BackgroundImageTransparency = 0.42,
     HideSearchBar = true,
     ScrollBarEnabled = false,
+    IgnoreAlerts = true,
     User = {
         Enabled = true,
         Anonymous = false,
@@ -1733,8 +1739,44 @@ for _, sectionData in ipairs(layout) do
     end
 end
 
-local PACE_BUDGET = 0.005
+local PACE_BUDGET = 0.003
 local paceMark = os.clock()
+local toggleRows = setmetatable({}, { __mode = "k" })
+
+function Util.bindToggleRow(element)
+    if not element or toggleRows[element] then
+        return
+    end
+
+    local toggleFrame = element.ToggleFrame
+    local main = toggleFrame and toggleFrame.UIElements and toggleFrame.UIElements.Main
+    if not (main and main:IsA("GuiObject")) then
+        return
+    end
+
+    local hitbox = main:FindFirstChild("Hitbox", true)
+    toggleRows[element] = true
+    main.Active = true
+
+    main.InputBegan:Connect(function(input)
+        if input.UserInputType ~= Enum.UserInputType.MouseButton1
+            and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
+
+        if hitbox and hitbox.Parent then
+            local point = input.Position
+            local position = hitbox.AbsolutePosition
+            local size = hitbox.AbsoluteSize
+            if point.X >= position.X and point.X <= position.X + size.X
+                and point.Y >= position.Y and point.Y <= position.Y + size.Y then
+                return
+            end
+        end
+
+        element:Set(not element.Value)
+    end)
+end
 
 function Util.pace(tab)
     for _, name in ipairs({ "Section", "Paragraph", "Button", "Toggle", "Dropdown", "Input", "Divider" }) do
@@ -1743,11 +1785,14 @@ function Util.pace(tab)
             pcall(function()
                 tab[name] = function(self, ...)
                     local result = original(self, ...)
+                    if name == "Toggle" then
+                        Util.bindToggleRow(result)
+                    end
                     if os.clock() - paceMark >= PACE_BUDGET then
                         task.wait()
                         paceMark = os.clock()
                         if not isAlive() then
-                            error("hub reloaded", 0)
+                            return result
                         end
                     end
                     return result
@@ -1850,16 +1895,27 @@ do
 
     Home:Section({ Title = L("home_game") })
 
-    Home:Paragraph({
-        Title = L("home_game_info"),
-        Desc = table.concat({
-            L("home_name") .. ": " .. Util.getGameName(),
+    local function gameInfoText(name)
+        return table.concat({
+            L("home_name") .. ": " .. name,
             L("home_place_id") .. ": " .. game.PlaceId,
             L("home_game_id") .. ": " .. game.GameId,
             L("home_job_id") .. ": " .. game.JobId,
             L("home_max_players") .. ": " .. Players.MaxPlayers,
-        }, "\n"),
+        }, "\n")
+    end
+
+    local GameInfoParagraph = Home:Paragraph({
+        Title = L("home_game_info"),
+        Desc = gameInfoText(L("home_loading")),
     })
+
+    task.spawn(function()
+        local name = Util.getGameName()
+        if isAlive() then
+            Util.setDesc(GameInfoParagraph, gameInfoText(name))
+        end
+    end)
 
     local ServerParagraph = Home:Paragraph({
         Title = L("home_live_stats"),
@@ -1922,6 +1978,11 @@ do
     end)
 end
 
+pcall(function()
+    Tabs.Home:Select()
+end)
+task.wait()
+
 do
     local Farm = Tabs.Farm
 
@@ -1930,10 +1991,13 @@ do
     local ROCK_WARN_INTERVAL = 5
     local ROCK_APPROACH_DISTANCE = 15
     local ROCK_TELEPORT_CLOSE = false
-    local BRAWL_JOIN_DELAY = 0.75
-    local BRAWL_ATTACK_TIMEOUT = 8
-    local BRAWL_END_DEBOUNCE = 1.5
-    local BRAWL_MISS_GRACE = 4
+    -- FIX: margenes mas holgados para conexiones lentas. Antes, con >200ms de
+    -- ping, la sesion se daba por terminada antes de que el estado llegara.
+    local BRAWL_JOIN_DELAY = 0.5
+    local BRAWL_ATTACK_TIMEOUT = 12
+    local BRAWL_END_DEBOUNCE = 2
+    local BRAWL_MISS_GRACE = 8
+    local BRAWL_EMPTY_GRACE = 10
     local BRAWL_SESSION_MAX = 600
     local BRAWL_RETURN_DELAY = 1
     local SEAT_PROMPT_RANGE = 25
@@ -1980,9 +2044,10 @@ do
 
     local loopGen = { tool = 0, train = 0, combo = 0, rebirth = 0 }
 
-    local autoFarmBrawls = false
+    local autoWinBrawls = false
+    -- FIX: faltaba el toggle "Auto join". Las claves de idioma existian pero
+    -- ningun widget las usaba: no habia forma de unirse sin activar Auto Win.
     local autoJoinBrawls = false
-    local autoBrawlFarm = false
     local lastJoinAttempt = 0
     local promptShownAt = nil
 
@@ -2017,17 +2082,26 @@ do
     local rebirthRemoteCache = nil
     local AutoRebirthTargetToggle, AutoRebirthInfiniteToggle
 
-    local Brawl = nil
-    pcall(function()
-        local node = ReplicatedStorage
-        for _, name in ipairs({ "shared", "state", "Brawl" }) do
-            node = node:WaitForChild(name, 1)
-            if not node then
-                return
+    -- FIX: si la ruta no estaba lista al cargar (1s de margen), Brawl quedaba en
+    -- nil para siempre y los bucles morian en silencio. Ahora hay reintento.
+    local function resolveBrawl()
+        local ok, node = pcall(function()
+            local current = ReplicatedStorage
+            for _, name in ipairs({ "shared", "state", "Brawl" }) do
+                current = current:WaitForChild(name, 2)
+                if not current then
+                    return nil
+                end
             end
+            return current
+        end)
+        if ok and typeof(node) == "Instance" then
+            return node
         end
-        Brawl = node
-    end)
+        return nil
+    end
+
+    local Brawl = resolveBrawl()
 
     local function getCharacter(player)
         local character = player.Character
@@ -2059,6 +2133,7 @@ do
         snapshot = nil,
         releasing = false,
         brawlActive = false,
+        alienActive = false,
         systemToggle = false,
         epoch = 0,
     }
@@ -2461,62 +2536,79 @@ do
         return true, character, humanoid, root
     end
 
-    local function isBrawlPromptVisible()
+    -- FIX: el estado del servidor manda. El texto de baseChoiceMenu NO se limpia
+    -- al cerrarse (queda pegado de la ultima vez), asi que mirarlo solo lleva a
+    -- pulsar prompts muertos. Se exige BrawlInProgress y se prioriza el boton
+    -- que el juego conecta de verdad (BrawlController: yesButton -> AcceptBrawl).
+    local function brawlJoinable()
+        return Brawl ~= nil
+            and Brawl:GetAttribute("BrawlInProgress") == true
+            and Brawl:GetAttribute("BrawlStarted") ~= true
+    end
+
+    local function resolveBrawlYes()
         local gameGui = LocalPlayer.PlayerGui:FindFirstChild("gameGui")
         if not gameGui then
-            return false
-        end
-
-        local choiceMenu = gameGui:FindFirstChild("baseChoiceMenu")
-        local choiceText = choiceMenu and choiceMenu:FindFirstChild("Text", true)
-        if choiceMenu and choiceMenu.Visible
-            and choiceText
-            and string.find(string.lower(choiceText.Text), "brawl", 1, true) then
-            return true
+            return nil
         end
 
         local legacyPrompt = gameGui:FindFirstChild("brawlJoinLabel")
-        return legacyPrompt ~= nil and legacyPrompt.Visible
-    end
-
-    local function clickBrawlYes()
-        local gameGui = LocalPlayer.PlayerGui:FindFirstChild("gameGui")
-        if not gameGui then
-            return false
+        local legacyYes = legacyPrompt and legacyPrompt:FindFirstChild("yesButton")
+        if legacyPrompt and legacyPrompt.Visible and legacyYes and legacyYes:IsA("GuiButton") then
+            return legacyYes
         end
 
         local choiceMenu = gameGui:FindFirstChild("baseChoiceMenu")
         local choiceText = choiceMenu and choiceMenu:FindFirstChild("Text", true)
-        local choiceButtons = choiceMenu and choiceMenu:FindFirstChild("Buttons", true)
-        local choiceYes = choiceButtons and choiceButtons:FindFirstChild("yesButton")
-
+        local choiceYes = choiceMenu and choiceMenu:FindFirstChild("yesButton", true)
         if choiceMenu and choiceMenu.Visible
             and choiceText
             and string.find(string.lower(choiceText.Text), "brawl", 1, true)
             and choiceYes
             and choiceYes:IsA("GuiButton") then
-            pcall(function()
-                firesignal(choiceYes.Activated)
-            end)
+            return choiceYes
+        end
+
+        return nil
+    end
+
+    local function isBrawlPromptVisible()
+        return brawlJoinable() and resolveBrawlYes() ~= nil
+    end
+
+    local function clickBrawlYes()
+        if not brawlJoinable() then
+            return false
+        end
+
+        local yes = resolveBrawlYes()
+        if not yes then
+            return false
+        end
+
+        local ok = pcall(function()
+            firesignal(yes.Activated)
+        end)
+        if ok then
             return true
         end
 
-        local legacyPrompt = gameGui:FindFirstChild("brawlJoinLabel")
-        local legacyYes = legacyPrompt and legacyPrompt:FindFirstChild("yesButton")
-
-        if legacyPrompt and legacyPrompt.Visible
-            and legacyYes
-            and legacyYes:IsA("GuiButton") then
-            pcall(function()
-                firesignal(legacyYes.Activated)
-            end)
-            return true
-        end
-
-        return false
+        -- Fallback: click real si firesignal no existe o falla
+        pcall(function()
+            local pos, size = yes.AbsolutePosition, yes.AbsoluteSize
+            VirtualInputManager:SendMouseButtonEvent(
+                pos.X + size.X / 2, pos.Y + size.Y / 2, 0, true, game, 0)
+            VirtualInputManager:SendMouseButtonEvent(
+                pos.X + size.X / 2, pos.Y + size.Y / 2, 0, false, game, 0)
+        end)
+        return true
     end
 
     local function tryJoinBrawl()
+        if not Brawl then
+            return
+        end
+
         local character = LocalPlayer.Character
         local inProgress = Brawl:GetAttribute("BrawlInProgress") == true
         local started = Brawl:GetAttribute("BrawlStarted") == true
@@ -2544,6 +2636,7 @@ do
         startedAt = 0,
         joinedOnce = false,
         endSince = nil,
+        emptySince = nil,
     }
 
     function FarmCtl.cancel()
@@ -2552,14 +2645,16 @@ do
         FarmCtl.snapshot = nil
         FarmCtl.releasing = false
         FarmCtl.brawlActive = false
+        FarmCtl.alienActive = false
         FarmCtl.systemToggle = false
         BrawlSession.active = false
         BrawlSession.ending = false
         BrawlSession.endSince = nil
+        BrawlSession.emptySince = nil
     end
 
     local function brawlFightEnabled()
-        return autoFarmBrawls or (autoBrawlFarm and BrawlSession.active)
+        return autoWinBrawls and BrawlSession.active
     end
 
     local function beginBrawlSession()
@@ -2570,6 +2665,7 @@ do
         BrawlSession.startedAt = os.clock()
         BrawlSession.joinedOnce = false
         BrawlSession.endSince = nil
+        BrawlSession.emptySince = nil
         FarmCtl.brawlActive = true
         task.spawn(FarmCtl.pause, "brawl")
     end
@@ -2583,6 +2679,19 @@ do
 
         task.spawn(function()
             task.wait(BRAWL_RETURN_DELAY)
+
+            -- FIX: se liberaba el farm aunque siguieras dentro de la arena, y
+            -- restoreFarm() volvia a sentarte en la maquina en pleno combate.
+            local waited = 0
+            while waited < 15 and isAlive() do
+                local character = LocalPlayer.Character
+                if not character or character:GetAttribute("LastMapCFrame") == nil then
+                    break
+                end
+                task.wait(0.25)
+                waited = waited + 0.25
+            end
+
             if FarmCtl.epoch ~= epoch then
                 return
             end
@@ -2593,8 +2702,18 @@ do
             BrawlSession.active = false
             BrawlSession.ending = false
             BrawlSession.endSince = nil
+            BrawlSession.emptySince = nil
             FarmCtl.brawlActive = false
         end)
+    end
+
+    local function brawlHasOpponent()
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and isBrawler(player) then
+                return true
+            end
+        end
+        return false
     end
 
     local function brawlSessionTick()
@@ -2620,6 +2739,13 @@ do
 
         if inBattle then
             BrawlSession.joinedOnce = true
+            if brawlHasOpponent() then
+                BrawlSession.emptySince = nil
+            else
+                BrawlSession.emptySince = BrawlSession.emptySince or now
+            end
+        else
+            BrawlSession.emptySince = nil
         end
 
         local finished = false
@@ -2629,6 +2755,7 @@ do
             finished = true
         elseif BrawlSession.joinedOnce then
             finished = not inBattle
+                or (BrawlSession.emptySince and now - BrawlSession.emptySince >= BRAWL_EMPTY_GRACE)
         else
             finished = elapsed > BRAWL_MISS_GRACE and started and not joined
         end
@@ -2679,57 +2806,56 @@ do
 
     Farm:Section({ Title = L("farm_brawls") })
 
+    local AutoWinBrawlsToggle = Farm:Toggle({
+        Title = L("farm_autowin"),
+        Desc = L("farm_autowin_desc"),
+        Value = false,
+        Callback = function(state)
+            autoWinBrawls = state
+            if not state then
+                endBrawlSession()
+            end
+        end,
+    })
+    Util.register("autofarm_brawls", AutoWinBrawlsToggle)
+
     local AutoJoinBrawlsToggle = Farm:Toggle({
         Title = L("farm_autojoin"),
         Desc = L("farm_autojoin_desc"),
         Value = false,
         Callback = function(state)
             autoJoinBrawls = state
-        end,
-    })
-    Util.register("autojoin_brawls", AutoJoinBrawlsToggle)
-
-    local AutoFarmBrawlsToggle = Farm:Toggle({
-        Title = L("farm_autowin"),
-        Desc = L("farm_autowin_desc"),
-        Value = false,
-        Callback = function(state)
-            autoFarmBrawls = state
-        end,
-    })
-    Util.register("autofarm_brawls", AutoFarmBrawlsToggle)
-
-    local AutoBrawlFarmToggle = Farm:Toggle({
-        Title = L("farm_autowin_farm"),
-        Desc = L("farm_autowin_farm_desc"),
-        Value = false,
-        Callback = function(state)
-            autoBrawlFarm = state
             if not state then
-                endBrawlSession()
+                promptShownAt = nil
             end
         end,
     })
-    Util.register("autowin_brawls_farm", AutoBrawlFarmToggle)
+    Util.register("autofarm_autojoin", AutoJoinBrawlsToggle)
 
     task.spawn(function()
-        while task.wait(0.2) and isAlive() and Brawl do
-            if autoJoinBrawls or autoFarmBrawls or autoBrawlFarm then
-                pcall(function()
-                    if autoBrawlFarm then
-                        brawlSessionTick()
-                    end
-                    tryJoinBrawl()
-                end)
-            else
-                promptShownAt = nil
+        while task.wait(0.2) and isAlive() do
+            if not Brawl then
+                Brawl = resolveBrawl()
+            end
+            if Brawl then
+                if autoWinBrawls then
+                    pcall(brawlSessionTick)
+                end
+                if autoWinBrawls or autoJoinBrawls then
+                    pcall(tryJoinBrawl)
+                else
+                    promptShownAt = nil
+                end
             end
         end
     end)
 
     task.spawn(function()
-        while task.wait(0.2) and isAlive() and Brawl do
-            if brawlFightEnabled() then
+        while task.wait(0.2) and isAlive() do
+            if not Brawl then
+                Brawl = resolveBrawl()
+            end
+            if Brawl and brawlFightEnabled() then
                 local character = LocalPlayer.Character
                 local inProgress = Brawl:GetAttribute("BrawlInProgress") == true
                 local started = Brawl:GetAttribute("BrawlStarted") == true
@@ -2763,6 +2889,72 @@ do
         end
     end)
 
+    -- FIX: watchdog de estado. Si una sesion de brawl o alien queda colgada,
+    -- FarmCtl.brawlActive se queda en true y runMain() se salta el boss EN
+    -- SILENCIO. Aqui se limpia, y ademas se impone la exclusividad mutua.
+    local EXCLUSIVE_OFF = {
+        { master = "auto_boss", slave = "alien_boss" },
+        { master = "auto_boss", slave = "auto_rebirth_target" },
+        { master = "auto_boss", slave = "auto_rebirth_infinite" },
+        { master = "alien_boss", slave = "auto_rebirth_target" },
+        { master = "alien_boss", slave = "auto_rebirth_infinite" },
+    }
+
+    local function flagOn(flag)
+        local element = Registry[flag]
+        if not element then
+            return false
+        end
+        local ok, value = pcall(function()
+            return element.Value
+        end)
+        return ok and value == true
+    end
+
+    local function flagOff(flag)
+        local element = Registry[flag]
+        if not element then
+            return
+        end
+        pcall(function()
+            element:Set(false)
+        end)
+    end
+
+    task.spawn(function()
+        while task.wait(5) and isAlive() do
+            pcall(function()
+                -- exclusividad: boss > alien > rebirth
+                for _, pair in ipairs(EXCLUSIVE_OFF) do
+                    if flagOn(pair.master) and flagOn(pair.slave) then
+                        flagOff(pair.slave)
+                    end
+                end
+
+                -- brawl colgada
+                if FarmCtl.brawlActive then
+                    local character = LocalPlayer.Character
+                    local inside = character and character:GetAttribute("LastMapCFrame") ~= nil
+                    local live = Brawl and Brawl:GetAttribute("BrawlInProgress") == true
+                    if not inside and not live and not BrawlSession.active then
+                        FarmCtl.brawlActive = false
+                        if FarmCtl.owners.brawl then
+                            FarmCtl.release("brawl", true)
+                        end
+                    end
+                end
+
+                -- alien colgado
+                if FarmCtl.alienActive and not workspace:FindFirstChild("Alien Boss") then
+                    FarmCtl.alienActive = false
+                    if FarmCtl.owners.alien then
+                        FarmCtl.release("alien", true)
+                    end
+                end
+            end)
+        end
+    end)
+
     local function getRockDurability(name)
         for _, rock in ipairs(ROCKS) do
             if rock.name == name then
@@ -2776,7 +2968,6 @@ do
         local now = os.clock()
         if now - lastRockWarn >= ROCK_WARN_INTERVAL then
             lastRockWarn = now
-            warn("[Mystery][Rock] " .. message)
         end
     end
 
@@ -3258,6 +3449,11 @@ do
                 if not rebirthLock then
                     return
                 end
+                -- FIX: el lock reescribia la posicion cada frame. Si coincidia con
+                -- una pelea, te sacaba de la arena y los golpes nunca conectaban.
+                if FarmCtl.owners.boss or FarmCtl.owners.alien or FarmCtl.owners.brawl then
+                    return
+                end
                 local char = LocalPlayer.Character
                 local hrp = char and char:FindFirstChild("HumanoidRootPart")
                 if hrp then
@@ -3294,8 +3490,8 @@ do
         end))
     end
 
-    local FarmRebirthFolder = Farm:Section({ Title = L("farm_rebirths"), Opened = false })
-    Util.pace(FarmRebirthFolder)
+    Farm:Section({ Title = L("farm_rebirths") })
+    local FarmRebirthFolder = Farm
 
     FarmRebirthFolder:Input({
         Title = L("farm_rebirth_target"),
@@ -3441,9 +3637,8 @@ do
         autoTool = false
         autoTrain = false
         autoCombo = false
-        autoFarmBrawls = false
+        autoWinBrawls = false
         autoJoinBrawls = false
-        autoBrawlFarm = false
         fastTools = false
         FarmCtl.cancel()
         if rebirthLockConn then
@@ -3526,7 +3721,7 @@ do
         attackSequence = nil,
         evadeUntil = 0,
         evadeDistance = 230,
-        punchBehind = 45,
+        punchBehind = 6,
         stompThreshold = 0.35,
         dodgeStomps = false,
     }
@@ -3758,15 +3953,18 @@ do
 
         touchHitbox(hitbox)
 
+        -- FIX: antes se enviaban 3 peticiones por golpe (2 FireServer + el que
+        -- dispara Activate por dentro). Se deja UNA sola via: Activate, que ya
+        -- hace el FireServer con el hand correcto desde punchScript.
         if os.clock() - state.lastPunch >= state.punchInterval then
             state.lastPunch = os.clock()
-            local event = Util.getMuscleEvent()
-            if event then
-                pcall(event.FireServer, event, "punch", "leftHand")
-                pcall(event.FireServer, event, "punch", "rightHand")
-            end
             if punch and punch.Parent == char then
                 pcall(punch.Activate, punch)
+            else
+                local event = Util.getMuscleEvent()
+                if event then
+                    pcall(event.FireServer, event, "punch", "leftHand")
+                end
             end
         end
     end
@@ -3980,7 +4178,6 @@ do
         end
 
         if not chest or not part then
-            warn("[Mystery][Chest] " .. options.missingMessage)
             Util.notify(options.title, options.missingMessage, "triangle-alert")
             return false
         end
@@ -3991,6 +4188,7 @@ do
         local attempts = 0
         local fireCount = 0
         local pendingDone = false
+        local sawPending = false
 
         repeat
             local root = getRoot()
@@ -4026,7 +4224,15 @@ do
             task.wait(CHEST_RETRY)
 
             if options.pendingAttribute and attempts >= 2 then
-                pendingDone = LocalPlayer:GetAttribute(options.pendingAttribute) == false
+                -- FIX: el servidor BORRA el atributo (queda nil) al terminar, no lo
+                -- pone a false. Pero "nil" tambien significa "aun no ha empezado",
+                -- asi que solo se da por completado si ANTES se vio en true.
+                local pendingValue = LocalPlayer:GetAttribute(options.pendingAttribute)
+                if pendingValue == true then
+                    sawPending = true
+                elseif sawPending or pendingValue == false then
+                    pendingDone = true
+                end
             end
         until not alive(state, generation)
             or not chest.Parent
@@ -4040,7 +4246,6 @@ do
 
         local claimed = not chest.Parent or pendingDone or (options.successOnFire and fireCount > 0)
         if not claimed then
-            warn("[Mystery][Chest] " .. options.failedMessage)
             Util.notify(options.title, options.failedMessage, "triangle-alert")
         end
         return claimed
@@ -4062,22 +4267,47 @@ do
         local chest = nil
         local prompt = nil
 
+        -- FIX: antes tomaba el primer tag sin mirar nada mas. Eso reclamaba
+        -- cofres caducados de bosses anteriores (con el prompt apagado).
+        -- Ahora se exige: secuencia vigente, no emergiendo y prompt habilitado.
+        local wantSeq = workspace:GetAttribute("BossResultSequence")
+
         for _, candidate in ipairs(CollectionService:GetTagged("BossEventChest")) do
-            if candidate:IsDescendantOf(workspace) then
-                chest = candidate
-                break
+            if candidate:IsDescendantOf(workspace)
+                and candidate:GetAttribute("BossChestEmerging") ~= true then
+                local seq = candidate:GetAttribute("BossChestSequence")
+                local seqOk = (wantSeq == nil or seq == nil or seq == wantSeq)
+                local candidatePrompt = candidate:FindFirstChildWhichIsA("ProximityPrompt", true)
+                if seqOk and candidatePrompt and candidatePrompt.Enabled then
+                    chest = candidate
+                    break
+                end
             end
         end
 
         if not chest and deep then
+            -- FIX: el escaneo profundo tambien validaba nada: aceptaba el cofre
+            -- caducado por nombre. Se aplican los mismos criterios.
             local named = workspace:FindFirstChild("BossChest", true)
-            if named then
-                chest = named
-            else
+            if named
+                and named:GetAttribute("BossChestEmerging") ~= true
+                and (wantSeq == nil or named:GetAttribute("BossChestSequence") == nil
+                    or named:GetAttribute("BossChestSequence") == wantSeq) then
+                local namedPrompt = named:FindFirstChildWhichIsA("ProximityPrompt", true)
+                if namedPrompt and namedPrompt.Enabled then
+                    chest = named
+                end
+            end
+
+            if not chest then
                 for _, candidate in ipairs(workspace:GetDescendants()) do
-                    if candidate:IsA("ProximityPrompt") and isBossChestPrompt(candidate) then
+                    if candidate:IsA("ProximityPrompt") and candidate.Enabled
+                        and isBossChestPrompt(candidate) then
                         prompt = candidate
                         chest = candidate.Parent
+                        if chest and chest:IsA("Attachment") then
+                            chest = chest.Parent
+                        end
                         break
                     end
                 end
@@ -4129,7 +4359,7 @@ do
         while alive(Main, generation) do
             local busy = false
 
-            if FarmCtl.brawlActive then
+            if FarmCtl.brawlActive or FarmCtl.alienActive then
                 busy = false
             else
                 pcall(function()
@@ -4151,6 +4381,9 @@ do
                             Main.attackSequence = nil
                             Main.evadeUntil = 0
                             Main.dodgeStomps = false
+                            -- FIX: se guarda la secuencia de cofre vigente al empezar
+                            -- para poder detectar cuando aparece uno NUEVO
+                            Main.fightChestSequence = workspace:GetAttribute("BossChestSequence")
                             FarmCtl.pause("boss")
 
                             if not alive(Main, generation) then
@@ -4170,6 +4403,17 @@ do
 
                     elseif wasFighting then
                         wasFighting = false
+
+                        -- FIX: el boss desaparece ANTES de que el cofre exista. Se
+                        -- buscaba el cofre en el mismo frame y siempre fallaba.
+                        local chestWait = 0
+                        while alive(Main, generation) and chestWait < 8 do
+                            if workspace:GetAttribute("BossChestSequence") ~= Main.fightChestSequence then
+                                break
+                            end
+                            task.wait(0.15)
+                            chestWait = chestWait + 0.15
+                        end
 
                         if workspace:GetAttribute("BossResultKind") ~= "Survived" then
                             collectMainChest(generation)
@@ -4414,7 +4658,7 @@ do
         attackSequence = nil,
         evadeUntil = 0,
         evadeDistance = 230,
-        punchBehind = 45,
+        punchBehind = 6,
         stompThreshold = 0.35,
         dodgeStomps = false,
     }
@@ -4714,10 +4958,12 @@ do
                             Alien.attackSequence = nil
                             Alien.evadeUntil = 0
                             Alien.dodgeStomps = false
+                            FarmCtl.alienActive = true
                             FarmCtl.pause("alien")
 
                             if not alive(Alien, generation) then
                                 wasFighting = false
+                                FarmCtl.alienActive = false
                                 FarmCtl.release("alien", Main.continueTraining)
                                 return
                             end
@@ -4739,6 +4985,7 @@ do
                         collectAlienChest(generation)
 
                         FarmCtl.release("alien", Main.continueTraining)
+                        FarmCtl.alienActive = false
                         Alien.status = L("alien_waiting")
 
                     else
@@ -4815,6 +5062,7 @@ do
             Alien.running = state
 
             if not state then
+                FarmCtl.alienActive = false
                 task.spawn(FarmCtl.release, "alien", Main.continueTraining)
                 Alien.status = L("ab_disabled")
                 return
@@ -4976,13 +5224,15 @@ do
     local REBIRTH_CYCLE = 6
     local REBIRTH_TOLERANCE = 0.75
     local MAX_EQUIPPED_PETS = 13
-    local PING_LIMIT = 3000
+    local PING_LIMIT = 1000
     local DEFAULT_REPS_PER_TICK = 40
+    local FAST_REP_BATCH_MAX = 8
+    local FAST_REP_INTERVAL = 0.05
     local RATE_WINDOW = 10
     local REBIRTH_STUCK_TIMEOUT = 5
 
-    local ZERO_DEGREES_CF = CFrame.new(-5096.62, 47.51, 11097.66)
-    local ZERO_LIFT_CF = CFrame.new(-5372.84, 47.50, 10323.82)
+    local ZERO_SQUAT_NAME = "Zero Degrees Squat 2"
+    local ZERO_LIFT_NAME = "Zero Degrees Bar Lift 1"
 
     local FARM_PETS = {
         "Omega Overlord",
@@ -5094,6 +5344,115 @@ do
         root.CFrame = cf
     end
 
+    local function sitAtMachine(name)
+        local machines = workspace:FindFirstChild("machinesFolder")
+        local machine = machines and machines:FindFirstChild(name)
+        local seat = machine and (machine:FindFirstChildWhichIsA("Seat", true)
+            or machine:FindFirstChildWhichIsA("VehicleSeat", true))
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if not seat or not humanoid or not root then
+            Util.notify(L("error"), L("tp_failed"), "triangle-alert")
+            return
+        end
+
+        if humanoid.SeatPart ~= nil or humanoid.Sit then
+            return
+        end
+
+        if seat.Occupant and seat.Occupant ~= humanoid then
+            return
+        end
+
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
+        root.CFrame = seat.CFrame * CFrame.new(0, 2, 0)
+        task.wait(0.25)
+
+        for _ = 1, 3 do
+            if humanoid.SeatPart ~= nil or humanoid.Sit then
+                return
+            end
+
+            local nearestPrompt = nil
+            local nearestDistance = 25
+            for _, candidate in ipairs(workspace:GetDescendants()) do
+                if candidate:IsA("ProximityPrompt") then
+                    local holder = candidate.Parent
+                    local position = nil
+                    if holder and holder:IsA("Attachment") then
+                        position = holder.WorldPosition
+                    elseif holder and holder:IsA("BasePart") then
+                        position = holder.Position
+                    else
+                        local part = holder and holder:FindFirstAncestorWhichIsA("BasePart")
+                        position = part and part.Position
+                    end
+                    if position then
+                        local distance = (position - root.Position).Magnitude
+                        if distance <= nearestDistance then
+                            nearestPrompt = candidate
+                            nearestDistance = distance
+                        end
+                    end
+                end
+            end
+
+            if nearestPrompt then
+                local oldDistance = nearestPrompt.MaxActivationDistance
+                local oldHold = nearestPrompt.HoldDuration
+                nearestPrompt.MaxActivationDistance = 100000
+                nearestPrompt.HoldDuration = 0
+                pcall(fireproximityprompt, nearestPrompt)
+                task.wait(0.05)
+                pcall(function()
+                    nearestPrompt.MaxActivationDistance = oldDistance
+                    nearestPrompt.HoldDuration = oldHold
+                end)
+            end
+
+            if humanoid.SeatPart ~= nil or humanoid.Sit then
+                return
+            end
+
+            pcall(function()
+                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+                task.wait(0.1)
+                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+            end)
+
+            local untilAt = os.clock() + 0.5
+            repeat
+                task.wait(0.05)
+            until humanoid.SeatPart ~= nil or humanoid.Sit or os.clock() >= untilAt
+
+            if humanoid.SeatPart ~= nil or humanoid.Sit then
+                return
+            end
+        end
+
+        local nearestSeat = nil
+        local nearestDistance = 15
+        for _, candidate in ipairs(workspace:GetDescendants()) do
+            if candidate:IsA("Seat") or candidate:IsA("VehicleSeat") then
+                local distance = (candidate.Position - root.Position).Magnitude
+                if distance <= nearestDistance then
+                    nearestSeat = candidate
+                    nearestDistance = distance
+                end
+            end
+        end
+
+        if nearestSeat then
+            root.AssemblyLinearVelocity = Vector3.zero
+            root.AssemblyAngularVelocity = Vector3.zero
+            root.CFrame = nearestSeat.CFrame * CFrame.new(0, 2, 0)
+            humanoid.Sit = true
+        end
+    end
+
     local function isSystemToggle()
         return Util.FarmCtl ~= nil and Util.FarmCtl.systemToggle == true
     end
@@ -5101,6 +5460,7 @@ do
     local repsPerTick = DEFAULT_REPS_PER_TICK
     local fastRepEnabled = false
     local fastRepRunning = false
+    local fastRepGeneration = 0
 
     local track = {
         startTime = 0,
@@ -5132,19 +5492,29 @@ do
     })
     Util.register("reps_speed", RepsInput)
 
-    local function fastRepLoop()
-        while fastRepEnabled and isAlive() do
-            if Util.getPing() < PING_LIMIT then
+    local function fastRepLoop(generation)
+        while fastRepEnabled and fastRepGeneration == generation and isAlive() do
+            local ping = Util.getPing()
+            if ping < PING_LIMIT then
                 local muscleEvent = LocalPlayer:FindFirstChild("muscleEvent")
                 if muscleEvent then
-                    for _ = 1, repsPerTick do
+                    local batch = math.min(repsPerTick, FAST_REP_BATCH_MAX)
+                    if ping > 500 then
+                        batch = math.max(1, math.floor(batch * 500 / ping))
+                    end
+                    for _ = 1, batch do
+                        if not fastRepEnabled or fastRepGeneration ~= generation then
+                            break
+                        end
                         muscleEvent:FireServer("rep")
                     end
                 end
             end
-            task.wait()
+            task.wait(ping > 500 and 0.12 or FAST_REP_INTERVAL)
         end
-        fastRepRunning = false
+        if fastRepGeneration == generation then
+            fastRepRunning = false
+        end
     end
 
     local StartToggle = Packs:Toggle({
@@ -5152,6 +5522,8 @@ do
         Value = false,
         Callback = function(state)
             fastRepEnabled = state
+            fastRepGeneration = fastRepGeneration + 1
+            local generation = fastRepGeneration
 
             if state then
                 if track.paused == 0 then
@@ -5165,20 +5537,37 @@ do
 
                 if not fastRepRunning then
                     fastRepRunning = true
-                    task.spawn(fastRepLoop)
+                    task.spawn(fastRepLoop, generation)
                 end
             elseif track.running then
+                fastRepRunning = false
                 track.paused = track.paused + (os.clock() - track.startTime)
                 track.running = false
+            else
+                fastRepRunning = false
             end
         end,
     })
     Util.register("fast_reps", StartToggle)
 
+    local fastStrengthJumpConnection = UserInputService.JumpRequest:Connect(function()
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if not humanoid or (humanoid.SeatPart == nil and not humanoid.Sit) then
+            return
+        end
+
+        humanoid.Sit = false
+        humanoid.Jump = true
+        pcall(function()
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end)
+    end)
+
     Packs:Button({
         Title = L("pk_zero_degrees"),
         Callback = function()
-            teleportOnly(ZERO_DEGREES_CF)
+            sitAtMachine(ZERO_SQUAT_NAME)
         end,
     })
 
@@ -5283,8 +5672,8 @@ do
         end
     end)
 
-    local RebirthFolder = Packs:Section({ Title = L("pk_rebirth_section"), Opened = false })
-    Util.pace(RebirthFolder)
+    Packs:Section({ Title = L("pk_rebirth_section") })
+    local RebirthFolder = Packs
 
     RebirthFolder:Paragraph({
         Title = L("pk_important_title"),
@@ -5534,17 +5923,23 @@ do
     RebirthFolder:Button({
         Title = L("pk_zero_lift"),
         Callback = function()
-            teleportOnly(ZERO_LIFT_CF)
+            sitAtMachine(ZERO_LIFT_NAME)
         end,
     })
 
     Util.onUnload(function()
         fastRepEnabled = false
+        fastRepRunning = false
+        fastRepGeneration = fastRepGeneration + 1
         fastRebirth = false
         rbGen = rbGen + 1
         if rebirthConnection then
             rebirthConnection:Disconnect()
             rebirthConnection = nil
+        end
+        if fastStrengthJumpConnection then
+            fastStrengthJumpConnection:Disconnect()
+            fastStrengthJumpConnection = nil
         end
     end)
 end
@@ -7438,7 +7833,6 @@ do
 
                                 if detail ~= lastMessage then
                                     lastMessage = detail
-                                    warn("[Mystery] Hatch " .. name .. " x" .. amount .. ": " .. detail)
                                 end
                             end
                         end
@@ -7946,8 +8340,6 @@ do
         end)
     end
 
-    -- Evita que "Auto Sell" y "Sell All" intenten vender el mismo item a la vez.
-    -- Devuelve true (vendido), false (fallo) o nil (otro loop ya lo esta vendiendo).
     local inFlight = setmetatable({}, { __mode = "k" })
 
     local function sellItem(isAura, item)
@@ -8050,8 +8442,6 @@ do
     })
     Util.register("crystal_pet_autosell", PetSellToggle)
 
-    -- Sell All: vende TODAS las mascotas y auras sin bloquear ni equipar,
-    -- y cada nueva que consigas mientras este activo.
     local SA = { running = false, generation = 0 }
     local SellAllToggle
 
@@ -8140,7 +8530,6 @@ do
                                 auraFails = auraFails + 1
                             end
 
-                            -- Si las auras fallan no se apaga todo: se pausan 30s y se siguen vendiendo mascotas.
                             if auraFails >= 3 then
                                 auraFails = 0
                                 auraPause = os.clock() + 30
@@ -11848,10 +12237,6 @@ end
 if Util.autoLoad then
     task.delay(2, Util.autoLoad)
 end
-
-pcall(function()
-    Tabs.Home:Select()
-end)
 
 for _, tab in pairs(Tabs) do
     Util.pace(tab)
