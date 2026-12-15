@@ -1,1 +1,859 @@
+local LIB_URL  = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/p36pwr9.lua"              -- opcional: URL raw de la librería
 
+getgenv().LibrarySecurityObsidian = true
+
+if getgenv().__ExampleLib and getgenv().__ExampleLib.Unload then
+    pcall(function() getgenv().__ExampleLib:Unload() end)
+end
+
+local function LoadLibrary()
+    local src
+    if readfile and isfile and isfile(LIB_FILE) then
+        src = readfile(LIB_FILE)
+    elseif LIB_URL ~= "" then
+        src = game:HttpGet(LIB_URL)
+    else
+        error("No encontré " .. LIB_FILE .. " en workspace y LIB_URL está vacío.")
+    end
+    return loadstring(src)()
+end
+
+local Library = LoadLibrary()
+getgenv().__ExampleLib = Library
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local KeybindList = Library:KeybindList("Keybinds")
+
+local Window = Library:Window({
+    Name = "Mystery Hub",
+    SubName = "Example · todos los elementos",
+    Logo = "1l20959262762131",
+    Compact = false,
+    Premium = false,
+    FreeBadge = "FREE",
+    Search = true,
+    FastPageSwitch = true,
+})
+
+Window:HomePage({
+    Title = "BIENVENIDO A",
+    Name = "Mystery Hub",
+    Description = "Esta es una demo con TODOS los elementos de la librería.\nCada tab muestra un tipo de elemento distinto.",
+    Game = "Muscle Legends",
+    PageIcon = "home",
+    QuickAccess = {
+        { Name = "Toggles",   Description = "Interruptores", Page = 2 },
+        { Name = "Sliders",   Description = "Valores", Page = 4 },
+        { Name = "Dropdowns", Description = "Listas", Page = 5 },
+    },
+})
+
+Window:Category("Elementos")
+
+local TogglesPage = Window:Page({ Name = "Toggles", Icon = "toggle-left" })
+
+local ToggleSec = TogglesPage:Section({
+    Name = "Toggles básicos",
+    Description = "Interruptores on/off",
+    Icon = "toggle-left",
+    Side = 1,
+})
+
+ToggleSec:Toggle({
+    Name = "Toggle simple",
+    Flag = "Demo_Toggle1",
+    Default = false,
+    Callback = function(Value)
+        print("[Toggle simple]", Value)
+    end,
+})
+
+ToggleSec:Toggle({
+    Name = "Toggle activado por defecto",
+    Flag = "Demo_Toggle2",
+    Default = true,
+    Callback = function(Value)
+        print("[Toggle default ON]", Value)
+    end,
+})
+
+local ToggleCP = ToggleSec:Toggle({
+    Name = "Toggle + Colorpicker",
+    Flag = "Demo_Toggle3",
+    Default = false,
+    Callback = function(Value)
+        print("[Toggle + Color]", Value)
+    end,
+})
+ToggleCP:Colorpicker({
+    Flag = "Demo_Toggle3_Color",
+    Default = Color3.fromRGB(151, 69, 186),
+    Alpha = false,
+    Callback = function(Color)
+        print("[Color del toggle]", Color)
+    end,
+})
+
+local ToggleKB = ToggleSec:Toggle({
+    Name = "Toggle + Keybind",
+    Flag = "Demo_Toggle4",
+    Default = false,
+    Callback = function(Value)
+        print("[Toggle + Key]", Value)
+    end,
+})
+ToggleKB:Keybind({
+    Flag = "Demo_Toggle4_Key",
+    Key = Enum.KeyCode.F,
+})
+
+local ToggleBoth = ToggleSec:Toggle({
+    Name = "Toggle + Color + Keybind",
+    Flag = "Demo_Toggle5",
+    Default = false,
+    Callback = function(Value)
+        print("[Toggle combo]", Value)
+    end,
+})
+ToggleBoth:Colorpicker({
+    Flag = "Demo_Toggle5_Color",
+    Default = Color3.fromRGB(255, 80, 80),
+    Alpha = true,
+})
+ToggleBoth:Keybind({
+    Flag = "Demo_Toggle5_Key",
+    Key = Enum.KeyCode.G,
+})
+
+local ControlSec = TogglesPage:Section({
+    Name = "Controlar toggles por código",
+    Description = "Set / Get / SetToggle",
+    Icon = "settings",
+    Side = 2,
+})
+
+local RemoteToggle = ControlSec:Toggle({
+    Name = "Toggle controlado",
+    Flag = "Demo_Remote",
+    Default = false,
+    Callback = function(Value)
+        print("[Remote toggle]", Value)
+    end,
+})
+
+ControlSec:Button({
+    Name = "Activar toggle (Set true)",
+    Icon = "check",
+    Callback = function()
+        RemoteToggle:Set(true)
+    end,
+})
+
+ControlSec:Button({
+    Name = "Desactivar toggle (Set false)",
+    Icon = "x",
+    Callback = function()
+        RemoteToggle:Set(false)
+    end,
+})
+
+ControlSec:Button({
+    Name = "Leer valor (Get)",
+    Callback = function()
+        Library:Notification({
+            Title = "Toggle controlado",
+            Description = "Valor actual: " .. tostring(RemoteToggle:Get()),
+            Duration = 3,
+        })
+    end,
+})
+
+-- ============================================================
+--  TAB: BUTTONS
+-- ============================================================
+local ButtonsPage = Window:Page({ Name = "Buttons", Icon = "mouse-pointer-click" })
+
+local ButtonSec = ButtonsPage:Section({
+    Name = "Botones",
+    Description = "Acciones al hacer click",
+    Icon = "mouse-pointer-click",
+    Side = 1,
+})
+
+ButtonSec:Button({
+    Name = "Botón simple",
+    Callback = function()
+        print("Botón presionado")
+    end,
+})
+
+ButtonSec:Button({
+    Name = "Botón con ícono",
+    Icon = "star",
+    Callback = function()
+        Library:Notification({
+            Title = "Botón",
+            Description = "¡Funciona el botón con ícono!",
+            Duration = 3,
+        })
+    end,
+})
+
+ButtonSec:Button({
+    Name = "Copiar mi UserId",
+    Icon = "copy",
+    Callback = function()
+        if setclipboard then
+            setclipboard(tostring(LocalPlayer.UserId))
+            Library:Notification({
+                Title = "Copiado",
+                Description = "UserId: " .. LocalPlayer.UserId,
+                Duration = 3,
+            })
+        end
+    end,
+})
+
+local ButtonSec2 = ButtonsPage:Section({
+    Name = "Utilidades",
+    Description = "Ejemplos prácticos",
+    Icon = "wrench",
+    Side = 2,
+})
+
+ButtonSec2:Button({
+    Name = "Rejoin",
+    Icon = "refresh-cw",
+    Callback = function()
+        game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer)
+    end,
+})
+
+ButtonSec2:Button({
+    Name = "Descargar UI (Unload)",
+    Icon = "trash-2",
+    Callback = function()
+        Library:Unload()
+    end,
+})
+
+-- ============================================================
+--  TAB: SLIDERS
+-- ============================================================
+local SlidersPage = Window:Page({ Name = "Sliders", Icon = "sliders-horizontal" })
+
+local SliderSec = SlidersPage:Section({
+    Name = "Sliders",
+    Description = "Valores numéricos",
+    Icon = "sliders-horizontal",
+    Side = 1,
+})
+
+SliderSec:Slider({
+    Name = "Slider entero",
+    Flag = "Demo_Slider1",
+    Min = 0,
+    Max = 100,
+    Default = 50,
+    Decimals = 1,
+    Suffix = "",
+    Callback = function(Value)
+        print("[Slider entero]", Value)
+    end,
+})
+
+SliderSec:Slider({
+    Name = "WalkSpeed",
+    Flag = "Demo_WalkSpeed",
+    Min = 16,
+    Max = 200,
+    Default = 16,
+    Decimals = 1,
+    Suffix = " sp",
+    Callback = function(Value)
+        local Char = LocalPlayer.Character
+        local Hum = Char and Char:FindFirstChildOfClass("Humanoid")
+        if Hum then
+            Hum.WalkSpeed = Value
+        end
+    end,
+})
+
+SliderSec:Slider({
+    Name = "Decimales",
+    Flag = "Demo_Slider3",
+    Min = 0,
+    Max = 1,
+    Default = 0.5,
+    Decimals = 0.01,
+    Suffix = "x",
+    Callback = function(Value)
+        print("[Slider decimal]", Value)
+    end,
+})
+
+local SliderCtl = SlidersPage:Section({
+    Name = "Control por código",
+    Description = "Slider:Set / Slider:Get",
+    Icon = "settings",
+    Side = 2,
+})
+
+local CtlSlider = SliderCtl:Slider({
+    Name = "Slider controlado",
+    Flag = "Demo_Slider_Ctl",
+    Min = 0,
+    Max = 10,
+    Default = 5,
+    Decimals = 1,
+    Callback = function(Value)
+        print("[Slider controlado]", Value)
+    end,
+})
+
+SliderCtl:Button({
+    Name = "Poner en 10",
+    Callback = function()
+        CtlSlider:Set(10)
+    end,
+})
+
+SliderCtl:Button({
+    Name = "Poner en 0",
+    Callback = function()
+        CtlSlider:Set(0)
+    end,
+})
+
+-- ============================================================
+--  TAB: DROPDOWNS
+-- ============================================================
+local DropdownsPage = Window:Page({ Name = "Dropdowns", Icon = "chevrons-down" })
+
+local DropSec = DropdownsPage:Section({
+    Name = "Dropdowns",
+    Description = "Selección de opciones",
+    Icon = "chevrons-down",
+    Side = 1,
+})
+
+DropSec:Dropdown({
+    Name = "Dropdown simple",
+    Flag = "Demo_Drop1",
+    Items = { "Opción 1", "Opción 2", "Opción 3", "Opción 4" },
+    Default = "Opción 1",
+    Callback = function(Value)
+        print("[Dropdown]", Value)
+    end,
+})
+
+DropSec:Dropdown({
+    Name = "Dropdown multi",
+    Flag = "Demo_Drop2",
+    Items = { "Rojo", "Verde", "Azul", "Amarillo", "Morado" },
+    Multi = true,
+    Default = { "Rojo", "Azul" },
+    Callback = function(Value)
+        print("[Dropdown multi]", table.concat(Value, ", "))
+    end,
+})
+
+local DynDrop = DropSec:Dropdown({
+    Name = "Dropdown dinámico",
+    Flag = "Demo_Drop3",
+    Items = { "A", "B", "C" },
+    Default = "A",
+    Callback = function(Value)
+        print("[Dropdown dinámico]", Value)
+    end,
+})
+
+DropSec:Button({
+    Name = "Agregar opción",
+    Callback = function()
+        DynDrop:Add("Nueva " .. math.random(100, 999))
+    end,
+})
+
+DropSec:Button({
+    Name = "Refrescar lista",
+    Callback = function()
+        DynDrop:Refresh({ "X", "Y", "Z" })
+    end,
+})
+
+local DropSec2 = DropdownsPage:Section({
+    Name = "Dropdowns especiales",
+    Description = "Amount, Priority y Listbox",
+    Icon = "layers",
+    Side = 2,
+})
+
+DropSec2:DropdownAmount({
+    Name = "Dropdown Amount",
+    Flag = "Demo_DropAmount",
+    Items = { "Espada", "Arco", "Escudo", "Poción" },
+    Default = "Espada",
+    DefaultAmount = 1,
+    IsMulti = false,
+    Callback = function(Value)
+        print("[DropdownAmount]", Value)
+    end,
+})
+
+DropSec2:PriorityDropdown({
+    Name = "Priority Dropdown",
+    Flag = "Demo_DropPriority",
+    Items = { "Prioridad A", "Prioridad B", "Prioridad C" },
+    Default = "Prioridad A",
+    Callback = function(Value)
+        print("[PriorityDropdown]", Value)
+    end,
+})
+
+DropSec2:Listbox({
+    Name = "Listbox simple",
+    Flag = "Demo_Listbox1",
+    Items = { "Alpha", "Beta", "Gamma", "Delta", "Epsilon" },
+    Default = "Alpha",
+    Size = 150,
+    Multi = false,
+    Callback = function(Value)
+        print("[Listbox]", Value)
+    end,
+})
+
+DropSec2:Listbox({
+    Name = "Listbox multi",
+    Flag = "Demo_Listbox2",
+    Items = { "Uno", "Dos", "Tres", "Cuatro" },
+    Size = 150,
+    Multi = true,
+    Callback = function(Value)
+        print("[Listbox multi]", typeof(Value) == "table" and table.concat(Value, ", ") or Value)
+    end,
+})
+
+-- ============================================================
+--  TAB: INPUTS (Textbox / InputList)
+-- ============================================================
+local InputsPage = Window:Page({ Name = "Inputs", Icon = "keyboard" })
+
+local InputSec = InputsPage:Section({
+    Name = "Textboxes",
+    Description = "Entrada de texto",
+    Icon = "keyboard",
+    Side = 1,
+})
+
+InputSec:Textbox({
+    Name = "Textbox",
+    Flag = "Demo_Text1",
+    Placeholder = "Escribe algo...",
+    Default = "",
+    Callback = function(Value)
+        print("[Textbox]", Value)
+    end,
+})
+
+InputSec:Textbox({
+    Name = "Solo números",
+    Flag = "Demo_Text2",
+    Placeholder = "123",
+    Numeric = true,
+    Finished = true,   -- solo dispara al presionar Enter
+    Callback = function(Value)
+        print("[Textbox numérico]", Value)
+    end,
+})
+
+InputSec:Textbox({
+    Name = "Con autocompletado",
+    Flag = "Demo_Text3",
+    Placeholder = "Busca un jugador...",
+    AutoComplete = true,
+    CompleteOptions = (function()
+        local Names = {}
+        for _, P in ipairs(Players:GetPlayers()) do
+            table.insert(Names, P.Name)
+        end
+        return Names
+    end)(),
+    Callback = function(Value)
+        print("[Textbox autocomplete]", Value)
+    end,
+})
+
+local InputSec2 = InputsPage:Section({
+    Name = "InputList",
+    Description = "Lista editable de textos",
+    Icon = "list-plus",
+    Side = 2,
+})
+
+local MyInputList = InputSec2:InputList({
+    Name = "Lista de nombres",
+    Flag = "Demo_InputList",
+    Placeholder = "Agregar nombre...",
+    Callback = function(Value)
+        print("[InputList]", Value)
+    end,
+})
+
+InputSec2:Button({
+    Name = "Ver contenido de la lista",
+    Callback = function()
+        local T = MyInputList:GetTable()
+        Library:Notification({
+            Title = "InputList",
+            Description = #T > 0 and table.concat(T, ", ") or "(vacía)",
+            Duration = 4,
+        })
+    end,
+})
+
+-- ============================================================
+--  TAB: KEYBINDS
+-- ============================================================
+local KeybindsPage = Window:Page({ Name = "Keybinds", Icon = "command" })
+
+local KeySec = KeybindsPage:Section({
+    Name = "Keybinds",
+    Description = "Teclas asignables",
+    Icon = "command",
+    Side = 1,
+})
+
+KeySec:Keybind({
+    Name = "Keybind simple",
+    Flag = "Demo_Key1",
+    Default = Enum.KeyCode.E,
+    Callback = function(Value)
+        print("[Keybind E]", Value)
+    end,
+})
+
+KeySec:Keybind({
+    Name = "Keybind (modo Hold)",
+    Flag = "Demo_Key2",
+    Default = Enum.KeyCode.Q,
+    Mode = "Hold",
+    Callback = function(Value)
+        print("[Keybind Q hold]", Value)
+    end,
+})
+
+KeySec:Keybind({
+    Name = "Keybind (modo Toggle)",
+    Flag = "Demo_Key3",
+    Default = Enum.KeyCode.X,
+    Mode = "Toggle",
+    Callback = function(Value)
+        print("[Keybind X toggle]", Value)
+    end,
+})
+
+local KeyInfo = KeybindsPage:Section({
+    Name = "Keybind List",
+    Description = "Panel flotante",
+    Icon = "list",
+    Side = 2,
+})
+
+KeyInfo:Toggle({
+    Name = "Mostrar Keybind List",
+    Flag = "Demo_ShowKeyList",
+    Default = true,
+    Callback = function(Value)
+        KeybindList:SetVisibility(Value)
+    end,
+})
+
+KeyInfo:Button({
+    Name = "Agregar entrada a la lista",
+    Callback = function()
+        KeybindList:Add("Demo", "K")
+    end,
+})
+
+-- ============================================================
+--  TAB: COLORES
+-- ============================================================
+local ColorsPage = Window:Page({ Name = "Colores", Icon = "palette" })
+
+local ColorSec = ColorsPage:Section({
+    Name = "Colorpickers",
+    Description = "Selectores de color",
+    Icon = "palette",
+    Side = 1,
+})
+
+local ColorLabel = ColorSec:Label("Color principal")
+ColorLabel:Colorpicker({
+    Flag = "Demo_Color1",
+    Default = Color3.fromRGB(0, 170, 255),
+    Alpha = false,
+    Callback = function(Color)
+        print("[Color 1]", Color)
+    end,
+})
+
+local ColorLabel2 = ColorSec:Label("Color con transparencia")
+ColorLabel2:Colorpicker({
+    Flag = "Demo_Color2",
+    Default = Color3.fromRGB(255, 100, 100),
+    Alpha = true,
+    Callback = function(Color, Alpha)
+        print("[Color 2]", Color, Alpha)
+    end,
+})
+
+local ColorLabel3 = ColorSec:Label("Color del acento de la UI")
+ColorLabel3:Colorpicker({
+    Flag = "Demo_Color3",
+    Default = Color3.fromRGB(151, 69, 186),
+    Callback = function(Color)
+        Library:ChangeTheme("Accent", Color)
+    end,
+})
+
+local LabelSec = ColorsPage:Section({
+    Name = "Labels",
+    Description = "Textos simples",
+    Icon = "type",
+    Side = 2,
+})
+
+local DemoLabel = LabelSec:Label("Este es un Label normal")
+
+LabelSec:Button({
+    Name = "Cambiar texto del Label",
+    Callback = function()
+        DemoLabel:SetText("Texto cambiado a las " .. os.date("%H:%M:%S"))
+    end,
+})
+
+LabelSec:Divider("Texto enriquecido")
+
+LabelSec:Label(Library:AccentText("Texto con color de acento"))
+LabelSec:Label(Library:BoldText("Texto en negrita"))
+LabelSec:Label(Library:ItalicText("Texto en cursiva"))
+LabelSec:Label(Library:ColorText("Texto rojo", Color3.fromRGB(255, 80, 80)))
+
+-- ============================================================
+--  TAB: PARAGRAPHS / DIVIDERS / DISCORD
+-- ============================================================
+local InfoPage = Window:Page({ Name = "Info", Icon = "info" })
+
+local ParaSec = InfoPage:Section({
+    Name = "Paragraphs",
+    Description = "Bloques de texto",
+    Icon = "file-text",
+    Side = 1,
+})
+
+ParaSec:Paragraph({
+    Name = "Paragraph simple",
+    Text = "Un paragraph sirve para mostrar información larga al usuario, como instrucciones o novedades.",
+})
+
+ParaSec:Divider()
+
+local StatusPara = ParaSec:Paragraph({
+    Name = "Paragraph con estado",
+    Text = "Estado del script",
+    Icon = "activity",
+})
+StatusPara:SetStatus("green", "Todo funcionando")
+
+ParaSec:Button({
+    Name = "Estado: rojo",
+    Callback = function() StatusPara:SetStatus("red", "Error detectado") end,
+})
+ParaSec:Button({
+    Name = "Estado: amarillo",
+    Callback = function() StatusPara:SetStatus("yellow", "Cargando...") end,
+})
+ParaSec:Button({
+    Name = "Estado: verde",
+    Callback = function() StatusPara:SetStatus("green", "Todo funcionando") end,
+})
+
+ParaSec:Divider("Con título")
+
+local DynPara = ParaSec:Paragraph({
+    Name = "Paragraph dinámico",
+    Text = "Texto inicial",
+})
+ParaSec:Button({
+    Name = "Actualizar Paragraph",
+    Callback = function()
+        DynPara:SetTitle("Actualizado")
+        DynPara:SetText("Hora: " .. os.date("%H:%M:%S"))
+    end,
+})
+
+local DiscSec = InfoPage:Section({
+    Name = "Comunidad",
+    Description = "Invitación de Discord",
+    Icon = "message-circle",
+    Side = 2,
+})
+
+DiscSec:Discord({
+    Name = "Mystery Hub",
+    InviteLink = "https://discord.gg/tu-invite",   -- cambia por tu invite real
+})
+
+-- ============================================================
+--  TAB: TABBOX
+-- ============================================================
+local TabboxPage = Window:Page({ Name = "Tabbox", Icon = "layout-panel-top" })
+
+local LeftBox = TabboxPage:AddLeftTabbox("Combate")
+
+local TabA = LeftBox:AddTab({ Name = "Ataque", Icon = "swords" })
+TabA:Toggle({
+    Name = "Auto Attack",
+    Flag = "Demo_TB_Attack",
+    Default = false,
+    Callback = function(V) print("[Auto Attack]", V) end,
+})
+TabA:Slider({
+    Name = "Rango",
+    Flag = "Demo_TB_Range",
+    Min = 1, Max = 50, Default = 10, Decimals = 1,
+    Callback = function(V) print("[Rango]", V) end,
+})
+
+local TabB = LeftBox:AddTab({ Name = "Defensa", Icon = "shield" })
+TabB:Toggle({
+    Name = "Auto Block",
+    Flag = "Demo_TB_Block",
+    Default = false,
+    Callback = function(V) print("[Auto Block]", V) end,
+})
+TabB:Dropdown({
+    Name = "Modo",
+    Flag = "Demo_TB_Mode",
+    Items = { "Legit", "Rage" },
+    Default = "Legit",
+    Callback = function(V) print("[Modo]", V) end,
+})
+
+local RightBox = TabboxPage:AddRightTabbox("Visuales")
+
+local TabC = RightBox:AddTab({ Name = "ESP", Icon = "eye" })
+TabC:Toggle({
+    Name = "Mostrar jugadores",
+    Flag = "Demo_TB_ESP",
+    Default = false,
+    Callback = function(V) print("[ESP]", V) end,
+})
+TabC:Button({
+    Name = "Botón dentro de tabbox",
+    Callback = function() print("Click en tabbox") end,
+})
+
+local TabD = RightBox:AddTab({ Name = "Mundo", Icon = "globe" })
+TabD:Toggle({
+    Name = "Fullbright",
+    Flag = "Demo_TB_Bright",
+    Default = false,
+    Callback = function(V)
+        game:GetService("Lighting").Brightness = V and 3 or 1
+    end,
+})
+
+-- ============================================================
+--  TAB: NOTIFICACIONES
+-- ============================================================
+local NotifPage = Window:Page({ Name = "Notificaciones", Icon = "bell" })
+
+local NotifSec = NotifPage:Section({
+    Name = "Notificaciones",
+    Description = "Avisos en pantalla",
+    Icon = "bell",
+    Side = 1,
+})
+
+NotifSec:Button({
+    Name = "Notificación corta (2s)",
+    Callback = function()
+        Library:Notification({
+            Title = "Corta",
+            Description = "Desaparece en 2 segundos",
+            Duration = 2,
+        })
+    end,
+})
+
+NotifSec:Button({
+    Name = "Notificación larga (8s)",
+    Callback = function()
+        Library:Notification({
+            Title = "Larga",
+            Description = "Esta notificación dura 8 segundos en pantalla",
+            Duration = 8,
+        })
+    end,
+})
+
+NotifSec:Button({
+    Name = "Varias notificaciones",
+    Callback = function()
+        for i = 1, 3 do
+            Library:Notification({
+                Title = "Aviso #" .. i,
+                Description = "Notificación apilada número " .. i,
+                Duration = 3 + i,
+            })
+        end
+    end,
+})
+
+local WinSec = NotifPage:Section({
+    Name = "Ventana",
+    Description = "Controles de la UI",
+    Icon = "app-window",
+    Side = 2,
+})
+
+WinSec:Slider({
+    Name = "Transparencia del fondo",
+    Flag = "Demo_Transparency",
+    Min = 0, Max = 100, Default = 12, Decimals = 1, Suffix = "%",
+    Callback = function(Value)
+        Window:SetTransparency(Value / 100)
+    end,
+})
+
+WinSec:Toggle({
+    Name = "Modo compacto",
+    Flag = "Demo_Compact",
+    Default = false,
+    Callback = function(Value)
+        Window:SetCompact(Value)
+    end,
+})
+
+WinSec:Button({
+    Name = "Centrar ventana",
+    Callback = function()
+        Window:SetCenter()
+    end,
+})
+
+Window:Category("Sistema")
+
+Library:CreateSettingsPage(Window, KeybindList)
+
+Window:Init()
+
+Library:Notification({
+    Title = "Example cargado",
+    Description = "Demo completa lista. Menú: RightControl",
+    Duration = 6,
+})
