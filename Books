@@ -1,10 +1,4 @@
---[[
-    EXAMPLE COMPLETO — librería p36pwr9 (solo carga por URL raw)
-    Delta / Roblox. Cada tab está en su propio pcall: si una falla,
-    las demás siguen cargando y te avisa por consola cuál falló.
-]]
-
-local LIB_URL = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/p36pwr9.lua"
+local LIB_URL = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/LalibrariaLOL.lua"
 
 getgenv().LibrarySecurityObsidian = true
 
@@ -52,7 +46,7 @@ local Window = Library:Window({
     Name = "Mystery Hub",
     SubName = "Example · todos los elementos",
     Logo = "1l20959262762131",
-    Compact = false,
+    Compact = true,
     Premium = false,
     PremiumBadge = "PREMIUM",
     FreeBadge = "FREE",
