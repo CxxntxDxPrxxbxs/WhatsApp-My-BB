@@ -1,5 +1,4 @@
 local LIB_URL = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/WhatsAppLiss.lua"
-
 getgenv().LibrarySecurityObsidian = true
 
 if getgenv().__ExampleLib then
@@ -37,12 +36,15 @@ local function Notify(Title, Desc, Dur)
     end)
 end
 
+-- ============================================================
+--  KEYBIND LIST + VENTANA
+-- ============================================================
 local KeybindList = Library:KeybindList("Keybinds")
 
 local Window = Library:Window({
     Name = "Mystery Hub",
     SubName = "Example · todos los elementos",
-    Logo = "rbxassetid://120959262762131",
+    Logo = "rbxassetid://120959262762131",   -- pon aquí tu ID real
     Compact = false,
     Premium = false,
     PremiumBadge = "PREMIUM",
@@ -52,6 +54,9 @@ local Window = Library:Window({
     SelectedTab = 1,
 })
 
+-- ============================================================
+--  DASHBOARD
+-- ============================================================
 Tab("Dashboard", function()
     Window:HomePage({
         Title = "BIENVENIDO A",
@@ -71,6 +76,9 @@ end)
 
 Window:Category("Elementos")
 
+-- ============================================================
+--  TOGGLES
+-- ============================================================
 Tab("Toggles", function()
     local Page = Window:Page({ Name = "Toggles", Icon = "toggle-left", SubTitle = "On / Off", Columns = 2 })
 
@@ -100,6 +108,7 @@ Tab("Toggles", function()
     end)
     T5:Keybind({ Flag = "Demo_Toggle5_Key", Key = Enum.KeyCode.G })
 
+    -- Toggle con panel de ajustes (engranaje)
     local T6 = Sec:Toggle({ Name = "Toggle con Settings", Flag = "Demo_Toggle6", Default = false,
         Callback = function(V) print("[Toggle+Settings]", V) end })
     pcall(function()
@@ -110,6 +119,7 @@ Tab("Toggles", function()
             Callback = function(V) print("[T6 Extra]", V) end })
     end)
 
+    -- Toggle con hotkey de ventana
     local T7 = Sec:Toggle({ Name = "Toggle con Hotkey (H)", Flag = "Demo_Toggle7", Default = false,
         Callback = function(V) print("[Toggle Hotkey]", V) end })
     pcall(function() T7:Hotkey(Enum.KeyCode.H) end)
@@ -125,6 +135,7 @@ Tab("Toggles", function()
     Ctl:Button({ Name = "Ocultar toggle", Callback = function() Remote:SetVisibility(false) end })
     Ctl:Button({ Name = "Mostrar toggle", Callback = function() Remote:SetVisibility(true) end })
 
+    -- API de toggles registrados por flag
     Ctl:Divider("RegisterToggle / SetToggle")
     pcall(function()
         Library:RegisterToggle("Demo_Registered", { Default = false, Callback = function(V) print("[Registered]", V) end })
