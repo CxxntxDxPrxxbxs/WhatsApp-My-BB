@@ -1,4 +1,4 @@
-local LIB_URL = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/LalibrariaLOL.lua"
+local LIB_URL = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/WhatsAppLiss.lua"
 
 getgenv().LibrarySecurityObsidian = true
 
@@ -42,7 +42,7 @@ local KeybindList = Library:KeybindList("Keybinds")
 local Window = Library:Window({
     Name = "Mystery Hub",
     SubName = "Example · todos los elementos",
-    Logo = "1l20959262762131",
+    Logo = "rbxassetid://120959262762131",
     Compact = false,
     Premium = false,
     PremiumBadge = "PREMIUM",
@@ -84,8 +84,10 @@ Tab("Toggles", function()
 
     local T3 = Sec:Toggle({ Name = "Toggle + Colorpicker", Flag = "Demo_Toggle3", Default = false,
         Callback = function(V) print("[Toggle+Color]", V) end })
-    T3:Colorpicker({ Flag = "Demo_Toggle3_Color", Default = Color3.fromRGB(151, 69, 186), Alpha = false,
-        Callback = function(C) print("[Color]", C) end })
+    pcall(function()
+        T3:Colorpicker({ Flag = "Demo_Toggle3_Color", Default = Color3.fromRGB(151, 69, 186), Alpha = false,
+            Callback = function(C) print("[Color]", C) end })
+    end)
 
     local T4 = Sec:Toggle({ Name = "Toggle + Keybind", Flag = "Demo_Toggle4", Default = false,
         Callback = function(V) print("[Toggle+Key]", V) end })
@@ -93,10 +95,11 @@ Tab("Toggles", function()
 
     local T5 = Sec:Toggle({ Name = "Toggle + Color + Keybind", Flag = "Demo_Toggle5", Default = false,
         Callback = function(V) print("[Toggle combo]", V) end })
-    T5:Colorpicker({ Flag = "Demo_Toggle5_Color", Default = Color3.fromRGB(255, 80, 80), Alpha = true })
+    pcall(function()
+        T5:Colorpicker({ Flag = "Demo_Toggle5_Color", Default = Color3.fromRGB(255, 80, 80), Alpha = true })
+    end)
     T5:Keybind({ Flag = "Demo_Toggle5_Key", Key = Enum.KeyCode.G })
 
-    -- Toggle con panel de ajustes (engranaje)
     local T6 = Sec:Toggle({ Name = "Toggle con Settings", Flag = "Demo_Toggle6", Default = false,
         Callback = function(V) print("[Toggle+Settings]", V) end })
     pcall(function()
@@ -107,7 +110,6 @@ Tab("Toggles", function()
             Callback = function(V) print("[T6 Extra]", V) end })
     end)
 
-    -- Toggle con hotkey de ventana
     local T7 = Sec:Toggle({ Name = "Toggle con Hotkey (H)", Flag = "Demo_Toggle7", Default = false,
         Callback = function(V) print("[Toggle Hotkey]", V) end })
     pcall(function() T7:Hotkey(Enum.KeyCode.H) end)
@@ -123,7 +125,6 @@ Tab("Toggles", function()
     Ctl:Button({ Name = "Ocultar toggle", Callback = function() Remote:SetVisibility(false) end })
     Ctl:Button({ Name = "Mostrar toggle", Callback = function() Remote:SetVisibility(true) end })
 
-    -- API de toggles registrados por flag
     Ctl:Divider("RegisterToggle / SetToggle")
     pcall(function()
         Library:RegisterToggle("Demo_Registered", { Default = false, Callback = function(V) print("[Registered]", V) end })
@@ -135,16 +136,12 @@ Tab("Toggles", function()
         Notify("Registered", tostring(Library:GetToggle("Demo_Registered")))
     end })
 
-    -- Cambiar nombre/icono/descripción de la sección
     Ctl:Divider("Section API")
     Ctl:Button({ Name = "Section:SetName", Callback = function() Ctl:SetName("Control (renombrada)") end })
     Ctl:Button({ Name = "Section:SetDescription", Callback = function() Ctl:SetDescription("Descripción nueva " .. os.date("%H:%M:%S")) end })
     Ctl:Button({ Name = "Section:SetIcon", Callback = function() Ctl:SetIcon("star") end })
 end)
 
--- ============================================================
---  BUTTONS
--- ============================================================
 Tab("Buttons", function()
     local Page = Window:Page({ Name = "Buttons", Icon = "mouse-pointer-click" })
 
@@ -183,9 +180,6 @@ Tab("Buttons", function()
     Sec2:Button({ Name = "Descargar UI (Unload)", Icon = "trash-2", Callback = function() Library:Unload() end })
 end)
 
--- ============================================================
---  SLIDERS
--- ============================================================
 Tab("Sliders", function()
     local Page = Window:Page({ Name = "Sliders", Icon = "sliders-horizontal" })
 
@@ -217,9 +211,6 @@ Tab("Sliders", function()
     Ctl:Button({ Name = "Mostrar", Callback = function() S:SetVisibility(true) end })
 end)
 
--- ============================================================
---  DROPDOWNS
--- ============================================================
 Tab("Dropdowns", function()
     local Page = Window:Page({ Name = "Dropdowns", Icon = "chevrons-down" })
 
@@ -280,9 +271,6 @@ Tab("Dropdowns", function()
         Callback = function(V) print("[Listbox multi]", type(V) == "table" and table.concat(V, ", ") or V) end })
 end)
 
--- ============================================================
---  INPUTS
--- ============================================================
 Tab("Inputs", function()
     local Page = Window:Page({ Name = "Inputs", Icon = "keyboard" })
 
@@ -316,9 +304,6 @@ Tab("Inputs", function()
     end })
 end)
 
--- ============================================================
---  KEYBINDS
--- ============================================================
 Tab("Keybinds", function()
     local Page = Window:Page({ Name = "Keybinds", Icon = "command" })
 
@@ -352,9 +337,6 @@ Tab("Keybinds", function()
     end })
 end)
 
--- ============================================================
---  COLORES / LABELS
--- ============================================================
 Tab("Colores", function()
     local Page = Window:Page({ Name = "Colores", Icon = "palette" })
 
@@ -398,9 +380,6 @@ Tab("Colores", function()
     Sec2:Button({ Name = "Acento morado (default)", Callback = function() Library:SetInterfaceColor(Color3.fromRGB(151, 69, 186), Color3.fromRGB(109, 43, 139)) end })
 end)
 
--- ============================================================
---  INFO: PARAGRAPH / DIVIDER / DISCORD
--- ============================================================
 Tab("Info", function()
     local Page = Window:Page({ Name = "Info", Icon = "info" })
 
@@ -441,9 +420,6 @@ Tab("Info", function()
     Sec2:Discord({ Name = "Mystery Hub", InviteLink = "https://discord.gg/yBfnjRHKnd" })
 end)
 
--- ============================================================
---  TABBOX
--- ============================================================
 Tab("Tabbox", function()
     local Page = Window:Page({ Name = "Tabbox", Icon = "layout-panel-top" })
 
@@ -484,9 +460,6 @@ Tab("Tabbox", function()
     end)
 end)
 
--- ============================================================
---  NOTIFICACIONES + VENTANA
--- ============================================================
 Tab("Notificaciones", function()
     local Page = Window:Page({ Name = "Ventana", Icon = "bell", SubTitle = "Notis y controles" })
 
@@ -510,9 +483,6 @@ Tab("Notificaciones", function()
     Win:Button({ Name = "Ir a la tab 2 (SelectTab)", Callback = function() Window:SelectTab(2) end })
 end)
 
--- ============================================================
---  CONFIGS (API manual)
--- ============================================================
 Tab("Configs", function()
     local Page = Window:Page({ Name = "Config API", Icon = "save" })
 
@@ -563,18 +533,13 @@ Tab("Configs", function()
     end })
 end)
 
--- ============================================================
---  SISTEMA: Categoría colapsable + Settings
--- ============================================================
+pcall(function() Window:Divider() end)
 Window:Category("Sistema")
 
 Tab("Settings", function()
     Library:CreateSettingsPage(Window, KeybindList)
 end)
 
--- ============================================================
---  INICIAR (siempre al final)
--- ============================================================
 Window:Init()
 
 Notify("Example cargado", "Demo completa lista. Menú: RightControl", 6)
