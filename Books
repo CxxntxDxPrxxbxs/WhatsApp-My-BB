@@ -37,16 +37,13 @@ local function Notify(Title, Desc, Dur)
     end)
 end
 
--- ============================================================
---  KEYBIND LIST + VENTANA
--- ============================================================
 local KeybindList = Library:KeybindList("Keybinds")
 
 local Window = Library:Window({
     Name = "Mystery Hub",
     SubName = "Example · todos los elementos",
     Logo = "1l20959262762131",
-    Compact = true,
+    Compact = false,
     Premium = false,
     PremiumBadge = "PREMIUM",
     FreeBadge = "FREE",
@@ -55,9 +52,6 @@ local Window = Library:Window({
     SelectedTab = 1,
 })
 
--- ============================================================
---  DASHBOARD
--- ============================================================
 Tab("Dashboard", function()
     Window:HomePage({
         Title = "BIENVENIDO A",
@@ -77,9 +71,6 @@ end)
 
 Window:Category("Elementos")
 
--- ============================================================
---  TOGGLES
--- ============================================================
 Tab("Toggles", function()
     local Page = Window:Page({ Name = "Toggles", Icon = "toggle-left", SubTitle = "On / Off", Columns = 2 })
 
