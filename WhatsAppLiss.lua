@@ -3091,6 +3091,8 @@ local Library do
                 end
             end
 
+            -- All TaskWait calls moved into their own thread so Notification
+            -- is safe to call from any context (event callbacks, other threads, pcalls)
             Library:Thread(function()
                 TaskWait(0.2)
 
@@ -3153,6 +3155,7 @@ local Library do
             }
 
             function Window:SelectTab(Tab)
+                -- Close search overlay on tab switch
                 if Window._CloseSearch then
                     _pcall(Window._CloseSearch)
                 end
@@ -3178,7 +3181,7 @@ local Library do
             end
 
             local Items = { } do
-                local WindowWidth, WindowHeight, SidebarWidth = 677, 644, 225
+                local WindowWidth, WindowHeight, SidebarWidth = 677, 644, 170
                 local function GetWindowScale()
                     local Viewport = Library.Holder.Instance.AbsoluteSize
                     if Viewport.X <= 0 or Viewport.Y <= 0 then
@@ -3189,7 +3192,7 @@ local Library do
                 end
                 local InitialScale = GetWindowScale()
                 local ShouldScale = IsMobile or InitialScale < 1
-
+                Window._Scale = ShouldScale and InitialScale or 1
                 Items["MainFrame"] = Instances:Create("CanvasGroup", {
                     Parent = Library.Holder.Instance,
                     Name = _GetDisguiseName(),
@@ -3197,26 +3200,20 @@ local Library do
                     AnchorPoint = Vector2New(0.5, 0.5),
                     BackgroundTransparency = 0.12,
                     GroupTransparency = 0,
-                    Position = ShouldScale and UDim2New(0.5, SidebarWidth / 2, 0.5, 0) or UDim2New(0.5519999861717224, 0, 0.5, 0),
+                    Position = ShouldScale and UDim2New(0.5, SidebarWidth * Window._Scale / 2, 0.5, 0) or UDim2New(0.5519999861717224, 0, 0.5, 0),
                     Size = UDim2New(0, WindowWidth, 0, WindowHeight),
                     ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(27, 25, 29)
                 })  Items["MainFrame"]:AddToTheme({BackgroundColor3 = "Background"})
 
+                local MainScale
                 if ShouldScale then
-                    local WindowScale = Instances:Create("UIScale", {
+                    MainScale = Instances:Create("UIScale", {
                         Parent = Items["MainFrame"].Instance,
                         Name = _GetDisguiseName(),
-                        Scale = InitialScale
+                        Scale = Window._Scale
                     })
-                    Library:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), function()
-                        TaskDefer(function()
-                            _pcall(function()
-                                WindowScale.Instance.Scale = GetWindowScale()
-                            end)
-                        end)
-                    end)
                 end
 
                 Items["MainFrame"]:MakeResizeable(Vector2New(Items["MainFrame"].Instance.AbsoluteSize.X, Items["MainFrame"].Instance.AbsoluteSize.Y), Vector2New(9999, 9999), OriginalSizes)
@@ -3229,7 +3226,7 @@ local Library do
                     BorderColor3 = FromRGB(0, 0, 0),
                     AnchorPoint = Vector2New(1, 0),
                     BackgroundTransparency = 0.15,
-                    Size = UDim2New(0, 225, 0, 644),
+                    Size = UDim2New(0, 170, 0, 644),
                     ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(27, 25, 29),
@@ -3239,12 +3236,32 @@ local Library do
                     ScrollBarImageColor3 = FromRGB(0, 0, 0)
                 })  Items["LeftTabs"]:AddToTheme({BackgroundColor3 = "Background", ScrollBarImageColor3 = "Accent"})
 
+			local TabScaleObj
+                if ShouldScale then
+                    TabScaleObj = Instances:Create("UIScale", {
+                        Parent = Items["LeftTabs"].Instance,
+                        Name = _GetDisguiseName(),
+                        Scale = Window._Scale
+                    })
+
+                    Library:Connect(Camera:GetPropertyChangedSignal("ViewportSize"), function()
+                        TaskDefer(function()
+                            _pcall(function()
+                                Window._Scale = GetWindowScale()
+                                MainScale.Instance.Scale = Window._Scale
+                                TabScaleObj.Instance.Scale = Window._Scale
+                            end)
+                        end)
+                    end)
+                end
+
                 Library:Connect(RunService.RenderStepped, function()
                     _pcall(function()
                         local MF = Items["MainFrame"].Instance
                         local LT = Items["LeftTabs"].Instance
+                        local S = Window._Scale or 1
                         LT.Position = UDim2New(0, MF.AbsolutePosition.X, 0, MF.AbsolutePosition.Y)
-                        LT.Size = UDim2New(0, LT.AbsoluteSize.X, 0, MF.AbsoluteSize.Y)
+                        LT.Size = UDim2New(0, LT.Size.X.Offset, 0, MF.AbsoluteSize.Y / S)
                     end)
                 end)
 
@@ -3264,11 +3281,18 @@ local Library do
     
                 Items["MainFrame"]:Connect("InputBegan", function(Input)
                     if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
+                        local S = 1
+                        for _, C in Gui:GetChildren() do
+                            if C:IsA("UIScale") then S = S * C.Scale end
+                        end
+                        if Input.Position.Y - Gui.AbsolutePosition.Y > 56 * S then
+                            return
+                        end
+
                         Dragging = true
-    
                         DragStart = Input.Position
                         StartPosition = Gui.Position
-    
+
                         Input.Changed:Connect(function()
                             if Input.UserInputState == Enum.UserInputState.End then
                                 Dragging = false
@@ -3277,21 +3301,6 @@ local Library do
                     end
                 end)
 
-                Items["LeftTabs"]:Connect("InputBegan", function(Input)
-                    if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-                        Dragging = true
-    
-                        DragStart = Input.Position
-                        StartPosition = Gui.Position
-    
-                        Input.Changed:Connect(function()
-                            if Input.UserInputState == Enum.UserInputState.End then
-                                Dragging = false
-                            end
-                        end)
-                    end
-                end)
-    
                 Library:Connect(UserInputService.InputChanged, function(Input)
                     if Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch then
                         if Dragging then
@@ -3398,17 +3407,17 @@ local Library do
                 Instances:Create("UIListLayout", {
                     Parent = Items["LeftTabs"].Instance,
                     Name = _GetDisguiseName(),
-                    Padding = UDimNew(0, 12),
+                    Padding = UDimNew(0, 4),
                     SortOrder = Enum.SortOrder.LayoutOrder
                 })
                 
                 Instances:Create("UIPadding", {
                     Parent = Items["LeftTabs"].Instance,
                     Name = _GetDisguiseName(),
-                    PaddingTop = UDimNew(0, 15),
-                    PaddingBottom = UDimNew(0, 15),
-                    PaddingRight = UDimNew(0, 12),
-                    PaddingLeft = UDimNew(0, 12)
+                    PaddingTop = UDimNew(0, 8),
+                    PaddingBottom = UDimNew(0, 8),
+                    PaddingRight = UDimNew(0, 8),
+                    PaddingLeft = UDimNew(0, 8)
                 })
 
                 Items["LogoCircle"] = Instances:Create("Frame", {
@@ -3519,7 +3528,7 @@ local Library do
 
                     local function _UpdateHeaderIconPos()
                         _pcall(function()
-                            local TitleWidth = Items["Title"].Instance.AbsoluteSize.X
+                            local TitleWidth = Items["Title"].Instance.TextBounds.X
                             Items["HeaderHomeIcon"].Instance.Position = UDim2New(0, 56 + TitleWidth + 6, 0, 20)
                         end)
                     end
@@ -5936,9 +5945,9 @@ local Library do
 
             function Window:SetCompact(Bool)
                 Window.Compact = Bool
-                local TargetWidth = Bool and 50 or 225
+                local TargetWidth = Bool and 50 or 170
 
-                Items["LeftTabs"]:Tween(TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New(0, TargetWidth, 0, Items["MainFrame"].Instance.AbsoluteSize.Y)})
+                Items["LeftTabs"]:Tween(TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2New(0, TargetWidth, 0, Items["MainFrame"].Instance.AbsoluteSize.Y / (Window._Scale or 1))})
 
                 for _, Page in _pairs(Window.Pages) do
                     local Button = Page.Items["Inactive"]
@@ -5952,15 +5961,15 @@ local Library do
                             TabSub:Tween(nil, {TextTransparency = 1})
                         end
                         Icon:Tween(nil, {Position = UDim2New(0.5, 0, 0.5, 0)})
-                        Button:Tween(nil, {Size = UDim2New(1, 0, 0, 40)})
+                        Button:Tween(nil, {Size = UDim2New(1, 0, 0, 32)})
                     else
                         Text:Tween(nil, {TextTransparency = Page.Active and 0 or 0.3})
                         if TabSub then
                             TabSub:Tween(nil, {TextTransparency = Page.Active and 0.3 or 0.5})
                         end
-                        Icon:Tween(nil, {Position = UDim2New(0, 16, 0.5, 0)})
-                        local TabHeight = TabSub and 48 or 40
-                        Button:Tween(nil, {Size = UDim2New(0, 200, 0, TabHeight)})
+                        Icon:Tween(nil, {Position = UDim2New(0, 12, 0.5, 0)})
+                        local TabHeight = TabSub and 40 or 32
+                        Button:Tween(nil, {Size = UDim2New(1, 0, 0, TabHeight)})
                     end
                 end
             end
@@ -5983,7 +5992,6 @@ local Library do
                     Columns = 2
                 })
 
-                -- Divider under Dashboard tab
                 local DashDivider = Instances:Create("Frame", {
                     Parent = self.Items["LeftTabs"].Instance,
                     Name = _GetDisguiseName(),
@@ -7021,14 +7029,14 @@ local Library do
                 elseif CurrentAlignment == "LeftTabs" or CurrentAlignment == "RightTabs" then
                     for Index, Value in Window.Pages do
                         Value.Items.Inactive.Instance.Parent = Items[CurrentAlignment].Instance
-                        Value.Items.Inactive.Instance.Size = UDim2New(0, 200, 0, 40)
+                        Value.Items.Inactive.Instance.Size = UDim2New(1, 0, 0, 32)
 
-                        Value.Items.Text.Instance.Position = UDim2New(45, 0, 0.5, 0)
+                        Value.Items.Text.Instance.Position = UDim2New(0, 36, 0.5, 0)
                         Value.Items.Text.Instance.AnchorPoint = Vector2New(0, 0.5)
 
                         Value.Items.Icon.Instance.AnchorPoint = Vector2New(0, 0.5)
-                        Value.Items.Icon.Instance.Position = UDim2New(16, 0, 0.5, 0)
-                        Value.Items.Icon.Instance.Size = UDim2New(0, 18, 0, 18)
+                        Value.Items.Icon.Instance.Position = UDim2New(0, 12, 0.5, 0)
+                        Value.Items.Icon.Instance.Size = UDim2New(0, 16, 0, 16)
 
                         Value.Items.Gradient.Instance.Rotation = 0
                     end
@@ -7087,11 +7095,11 @@ local Library do
                         local TargetAnchorPoint
 
                         if SelectedParent == "LeftTabs" then
-                            TargetSize = UDim2New(0, 225, 1, 0)
+                            TargetSize = UDim2New(0, 170, 1, 0)
                             TargetPosition = UDim2New(0, 0, 0, 0)
                             TargetAnchorPoint = Vector2New(1, 0)
                         elseif SelectedParent == "RightTabs" then
-                            TargetSize = UDim2New(0, 225, 1, 0)
+                            TargetSize = UDim2New(0, 170, 1, 0)
                             TargetPosition = UDim2New(1, 0, 0, 0)
                             TargetAnchorPoint = Vector2New(0, 0)
                         elseif SelectedParent == "TopTabs" then
@@ -7364,7 +7372,7 @@ local Library do
                     local Page = self.Window:Page(Data)
                     Page.Items["Inactive"].Instance.Parent = Items["Content"].Instance
                     local HasSub = Data.SubTitle or Data.Subtitle or Data.subtitle
-                    local Height = (HasSub and HasSub ~= "") and 48 or 40
+                    local Height = (HasSub and HasSub ~= "") and 40 or 32
                     Page.Items["Inactive"].Instance.Size = UDim2New(1, 0, 0, Height)
                     return Page
                 end
@@ -7391,7 +7399,7 @@ local Library do
             }
 
             local HasSubTitle = Page.SubTitle and Page.SubTitle ~= ""
-            local TabHeight = HasSubTitle and 48 or 40
+            local TabHeight = HasSubTitle and 40 or 32
 
             local Items = { } do
                 local IsCompact = Page.Window.Compact
@@ -7405,7 +7413,7 @@ local Library do
                     AutoButtonColor = false,
                     BackgroundTransparency = 1,
                     BorderSizePixel = 0,
-                    Size = IsCompact and UDim2New(1, 0, 0, TabHeight) or UDim2New(0, 200, 0, TabHeight),
+                    Size = IsCompact and UDim2New(1, 0, 0, TabHeight) or UDim2New(1, 0, 0, TabHeight),
                     ZIndex = 2,
                     TextSize = 14,
                     BackgroundColor3 = FromRGB(124, 163, 255)
@@ -7448,13 +7456,13 @@ local Library do
                     ImageColor3 = FromRGB(255, 255, 255),
                     ImageTransparency = 0.3,
                     BorderColor3 = FromRGB(0, 0, 0),
-                    Size = UDim2New(0, 18, 0, 18),
+                    Size = UDim2New(0, 16, 0, 16),
                     AnchorPoint = IsCompact and Vector2New(0.5, 0.5) or Vector2New(0, 0.5),
                     Image = PageIcon and PageIcon.Url or "",
                     ImageRectOffset = PageIcon and PageIcon.ImageRectOffset or Vector2New(0, 0),
                     ImageRectSize = PageIcon and PageIcon.ImageRectSize or Vector2New(0, 0),
                     BackgroundTransparency = 1,
-                    Position = IsCompact and UDim2New(0.5, 0, 0.5, 0) or UDim2New(0, 16, 0.5, 0),
+                    Position = IsCompact and UDim2New(0.5, 0, 0.5, 0) or UDim2New(0, 12, 0.5, 0),
                     ZIndex = 2,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(255, 255, 255)
@@ -7479,10 +7487,10 @@ local Library do
                     AnchorPoint = Vector2New(0, 0.5),
                     Size = UDim2New(0, 0, 0, 15),
                     BackgroundTransparency = 1,
-                    Position = HasSubTitle and UDim2New(0, 45, 0.5, -7) or UDim2New(0, 45, 0.5, 0),
+                    Position = HasSubTitle and UDim2New(0, 36, 0.5, -7) or UDim2New(0, 36, 0.5, 0),
                     BorderSizePixel = 0,
                     ZIndex = 2,
-                    TextSize = 14,
+                    TextSize = 10,
                     TextTransparency = IsCompact and 1 or 0.3,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
@@ -7626,7 +7634,7 @@ local Library do
                     Items["SelectedIndicator"]:Tween(TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {BackgroundTransparency = 1, Size = UDim2New(0, 4, 0, 0)})
 
                     Items["Text"]:Tween(TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {TextColor3 = Library.Theme.Text, Position = HasSubTitle and UDim2New(0, 45, 0.5, -7) or UDim2New(0, 45, 0.5, 0)})
-                    Items["Icon"]:Tween(TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {ImageColor3 = FromRGB(255, 255, 255), ImageTransparency = 0.3, Position = UDim2New(0, 16, 0.5, 0)})
+                    Items["Icon"]:Tween(TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {ImageColor3 = FromRGB(255, 255, 255), ImageTransparency = 0.3, Position = UDim2New(0, 12, 0.5, 0)})
 
                     if Items["TabSubTitle"] then
                         Items["TabSubTitle"]:Tween(TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = UDim2New(0, 45, 0.5, 8), TextTransparency = 0.5})
@@ -9082,7 +9090,7 @@ local Library do
                 Items["Indicator"] = Instances:Create("Frame", {
                     Parent = Items["Toggle"].Instance,
                     Name = _GetDisguiseName(),
-                    Size = UDim2New(0, 18, 0, 18),
+                    Size = UDim2New(0, 16, 0, 16),
                     BorderColor3 = FromRGB(0, 0, 0),
                     ZIndex = 2,
                     BorderSizePixel = 0,
@@ -9134,7 +9142,7 @@ local Library do
                     TextXAlignment = Enum.TextXAlignment.Left,
                     BorderColor3 = FromRGB(0, 0, 0),
                     ZIndex = 2,
-                    TextSize = 14,
+                    TextSize = 12,
                     BackgroundColor3 = FromRGB(255, 255, 255)
                 })  Items["Text"]:AddToTheme({TextColor3 = "Text"})
 
@@ -9748,7 +9756,7 @@ local Library do
                         ImageColor3 = FromRGB(240, 240, 240),
                         ImageTransparency = 0.30000001192092896,
                         BorderColor3 = FromRGB(0, 0, 0),
-                        Size = UDim2New(0, 18, 0, 18),
+                        Size = UDim2New(0, 16, 0, 16),
                         AnchorPoint = Vector2New(1, 0.5),
                         Image = ButtonIcon and ButtonIcon.Url or "",
                         ImageRectOffset = ButtonIcon and ButtonIcon.ImageRectOffset or Vector2New(0, 0),
@@ -12131,7 +12139,7 @@ local Library do
                     Tab.Items["Icon"] = Instances:Create("ImageLabel", {
                         Parent = Button.Instance,
                         BackgroundTransparency = 1,
-                        Size = UDim2New(0, 18, 0, 18),
+                        Size = UDim2New(0, 16, 0, 16),
                         Position = UDim2New(0.5, 0, 0.5, 0),
                         AnchorPoint = Vector2New(0.5, 0.5),
                         Image = Icon and Icon.Url or "",
@@ -12454,7 +12462,7 @@ local Library do
                         Name = _GetDisguiseName(),
                         ImageColor3 = FromRGB(255, 255, 255),
                         BorderColor3 = FromRGB(0, 0, 0),
-                        Size = UDim2New(0, 18, 0, 18),
+                        Size = UDim2New(0, 16, 0, 16),
                         BackgroundTransparency = 1,
                         Image = ParagraphIcon and ParagraphIcon.Url or "",
                         ImageRectOffset = ParagraphIcon and ParagraphIcon.ImageRectOffset or Vector2New(0, 0),
@@ -14116,7 +14124,7 @@ function Listbox:Set(Option)
                     ImageRectOffset = AddIconData and AddIconData.ImageRectOffset or Vector2New(0, 0),
                     ImageRectSize = AddIconData and AddIconData.ImageRectSize or Vector2New(0, 0),
                     BackgroundTransparency = 1,
-                    Size = UDim2New(0, 18, 0, 18),
+                    Size = UDim2New(0, 16, 0, 16),
                     Position = UDim2New(0.5, 0, 0.5, 0),
                     AnchorPoint = Vector2New(0.5, 0.5),
                     ZIndex = 3,
