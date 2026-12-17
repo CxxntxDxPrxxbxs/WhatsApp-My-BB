@@ -3222,7 +3222,7 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 				Items.Sidebar=Instances:Create("Frame",{Parent=Shell,Size=UDim2.new(0,204,1,0),BorderSizePixel=0,BackgroundTransparency=1,ZIndex=2,BackgroundColor3=Library.Theme.Background})
 				Items.Sidebar:AddToTheme({BackgroundColor3="Background"})
 				Items.Brand=Instances:Create("Frame",{Parent=Items.Sidebar.Instance,Size=UDim2.new(1,0,0,55),BackgroundTransparency=1,ZIndex=3})
-				Items.Footer=Instances:Create("Frame",{Parent=Items.Sidebar.Instance,Size=UDim2.new(1,-16,0,40),Position=UDim2.new(0,8,1,-53),BackgroundTransparency=1,ZIndex=3})
+				Items.Footer=Instances:Create("Frame",{Parent=Items.Sidebar.Instance,Size=UDim2.new(1,-16,0,40),Position=UDim2.new(0,8,1,-53),BackgroundTransparency=1,ClipsDescendants=false,ZIndex=3})
 				Window.Dock=Dock
 				Window.Shell=Shell
 				Window._Scale = 1
@@ -3272,10 +3272,30 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 					local gap=0
 					local pending
 					local function position(x,y)
-						local px=math.clamp(x,0,math.max(0,limitX-width*Zoom.Scale))
-						local py=math.clamp(y,gap,math.max(gap,limitY-height*Zoom.Scale))
+						local slack = Window.DragSlack
+						if slack == nil then
+							slack = math.max(width, height) * Zoom.Scale
+						end
+						local px=math.clamp(x,-slack,math.max(0,limitX-width*Zoom.Scale)+slack)
+						local py=math.clamp(y,gap-slack,math.max(gap,limitY-height*Zoom.Scale)+slack)
 						Dock.Position=UDim2.fromOffset(math.floor(px+.5),math.floor(py+.5))
 						if Window.PlaceBar then Window.PlaceBar() end
+					end
+
+					function Window:MoveBy(dx, dy)
+						local x = Dock.Position.X.Offset + (dx or 0)
+						local y = Dock.Position.Y.Offset + (dy or 0)
+						position(x, y)
+						return Dock.Position
+					end
+
+					function Window:GetPosition()
+						return Dock.Position
+					end
+
+					function Window:SetDragSlack(Value)
+						self.DragSlack = Value
+						return Value
 					end
 					local lastSingle
 					local function columns(single)
@@ -3441,15 +3461,16 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 							end
 							if not resize then
 								local y = input.Position.Y - main.AbsolutePosition.Y
-								if
-									y > 55 * Zoom.Scale
-									or (
-										y >= (header - 44) * Zoom.Scale
-										and input.Position.X
-											> main.AbsolutePosition.X + main.AbsoluteSize.X - 250 * Zoom.Scale
-									)
-								then
-									return
+								local limit = IsMobile and (header + 30) or 55
+								if y > limit * Zoom.Scale then
+									if IsMobile then
+										local sx = input.Position.X - Dock.AbsolutePosition.X
+										if sx > 60 * Zoom.Scale then
+											return
+										end
+									else
+										return
+									end
 								end
 							end
 							pointer, start, resizing = input, input.Position, resize
@@ -3457,6 +3478,12 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 							origin=Vector2.new(Dock.Position.X.Offset,Dock.Position.Y.Offset)
 						end
 						Items.Brand:Connect("InputBegan",function(i) begin(i,false) end)
+						if Items.TopBackground then
+							Items.TopBackground:Connect("InputBegan", function(i) begin(i, false) end)
+						end
+						if Items.Sidebar then
+							Items.Sidebar:Connect("InputBegan", function(i) begin(i, false) end)
+						end
 						Items.MainFrame:Connect("InputBegan", function(i)
 							begin(i, false)
 						end)
@@ -5346,6 +5373,7 @@ end
 				return self.LightMode == true
 			end
 
+
 			function Window:SetCenter()
 				self:_Layout(true)
 			end
@@ -5720,6 +5748,7 @@ end
 					Text = Page.Name,
 					AutomaticSize = Enum.AutomaticSize.X,
 					AnchorPoint=Vector2New(0,.5),
+					TextTruncate = Enum.TextTruncate.None,
 					Size = UDim2New(0, 0, 0, 15),
 					BackgroundTransparency = 1,
 					Position = Page.CenteredHome and UDim2New(0,39,.5,-7) or HasSubTitle and UDim2New(0, 36, 0.5, -7) or UDim2New(0, Page.CustomImage and 50 or 36, 0.5, 0),
@@ -5730,6 +5759,30 @@ end
 					BackgroundColor3 = FromRGB(255, 255, 255),
 				})
 				Items["Text"]:AddToTheme({ TextColor3 = "Text" })
+				local BaseTextSize = Page.CustomImage and 16 or 14
+				local function _FitTabLabel()
+					local Lbl = Items["Text"] and Items["Text"].Instance
+					if not Lbl or not Lbl.Parent then
+						return
+					end
+					local Bounds = Lbl.TextBounds.X
+					if Bounds > 0 and Lbl.AbsoluteSize.X < Bounds + 4 then
+						Lbl.AutomaticSize = Enum.AutomaticSize.None
+						Lbl.Size = UDim2New(0, MathCeil(Bounds) + 6, 0, 15)
+					end
+					if Lbl.TextBounds.Y > Lbl.AbsoluteSize.Y + 1 then
+						Lbl.TextSize = math.max(10, Lbl.TextSize - 1)
+					end
+				end
+				TaskSpawn(function()
+					for _ = 1, 10 do
+						TaskWait(0.12)
+						if not Library then
+							return
+						end
+						_pcall(_FitTabLabel)
+					end
+				end)
 
 				if HasSubTitle then
 					Items["TabSubTitle"] = Instances:Create("TextLabel", {
@@ -12648,7 +12701,6 @@ end
 	end
 
 end
-
 			Library.CreateSettingsPage = function(self, Window, KeybindList)
 				local _pcall = pcall
 				local _type = type
@@ -13439,5 +13491,5 @@ return {
 	Assets = Assets,
 	Config = Defaults,
 	Theme = Settings,
-	Version = "1.3.0",
+	Version = "1.4.0",
 }
