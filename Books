@@ -1,433 +1,1896 @@
-local UI = loadstring(game:HttpGet("https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/Mxsclx%20Lxgxns/UI.lua"))()
+getgenv().MH = getgenv().MH or {}
+local MH = getgenv().MH
+MH.S = MH.S or {}
+MH.V = MH.V or {}
+MH.D = MH.D or {}
+MH.C = MH.C or {}
+MH.H = MH.H or {}
+MH.St = MH.St or {}
+MH.R = MH.R or {}
+MH.Gen = (MH.Gen or 0) + 1
 
-local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
+local S = MH.S
+local V = MH.V
+local D = MH.D
+local C = MH.C
+local H = MH.H
+local St = MH.St
+local R = MH.R
 
-local App
-local function Notify(title, desc, icon)
-	if App and App.Library then
-		App.Library:Notification({
+S.Players = game:GetService("Players")
+S.ReplicatedStorage = game:GetService("ReplicatedStorage")
+S.RunService = game:GetService("RunService")
+S.UserInputService = game:GetService("UserInputService")
+S.LocalizationService = game:GetService("LocalizationService")
+S.TeleportService = game:GetService("TeleportService")
+S.HttpService = game:GetService("HttpService")
+S.VirtualUser = game:GetService("VirtualUser")
+S.Workspace = game:GetService("Workspace")
+S.LP = S.Players.LocalPlayer
+
+local Players = S.Players
+local RS = S.ReplicatedStorage
+local RunService = S.RunService
+local UIS = S.UserInputService
+local LP = S.LP
+
+D.UIUrl = "https://raw.githubusercontent.com/CxxntxDxPrxxbxs/WhatsApp-My-BB/refs/heads/main/Mxsclx%20Lxgxns/UI.lua"
+D.Folder = "MysteryHub"
+D.StatNames = { "Strength", "Durability", "Rebirths", "Kills" }
+D.Tools = { "Weight", "Pushups", "Situps", "Handstands" }
+D.Workout = { Weight = true, Pushups = true, Situps = true, Handstands = true, Punch = true }
+
+D.L = {
+	home = { "Home", "Inicio" },
+	home_overview = { "Game details", "Detalles del juego" },
+	welcome = {
+		"Thanks for running our script! It is built for Muscle Legends and includes OP options, features and tools to improve your gameplay. Enjoy everything it offers and may Mystery Hub stay your best choice.",
+		"¡Gracias por ejecutar nuestro script! Este script está diseñado para el juego Muscle Legends e incluye diferentes opciones OP, funciones y herramientas que te ayudarán a mejorar tu experiencia de juego. Esperamos que disfrutes de todas sus características y que Mystery Hub siga siendo tu mejor opción.",
+	},
+	loaded = { "Hub loaded", "Hub cargado" },
+	loaded_d = { "Language: English", "Idioma: Español" },
+
+	folder_farming = { "Farming", "Farmeo" },
+	folder_misc = { "Miscellaneous", "Miscelánea" },
+	folder_player = { "Player", "Jugador" },
+	folder_library = { "Library", "Librería" },
+
+	tab_farm = { "Farm", "Farm" },
+	tab_packs = { "Packs", "Packs" },
+	tab_extras = { "Extras", "Extras" },
+	tab_snacks = { "Snacks", "Snacks" },
+	tab_crystals = { "Crystals", "Cristales" },
+	tab_data = { "Data", "Datos" },
+	tab_stats = { "Stats", "Stats" },
+	tab_killer = { "Killer", "Killer" },
+	tab_teleport = { "Teleport", "Teleport" },
+	tab_settings = { "Settings", "Ajustes" },
+
+	farm_d = { "Rebirth & brawls", "Rebirth y brawls" },
+	packs_d = { "Strength farm", "Farmeo de fuerza" },
+	extras_d = { "Movement & utils", "Movimiento y más" },
+	snacks_d = { "Auto eat items", "Comer items" },
+	crystals_d = { "Auto buy shop", "Comprar tienda" },
+	data_d = { "Session gains", "Ganancias" },
+	stats_d = { "Live & spy", "En vivo y espía" },
+	killer_d = { "PvP tools", "Herramientas PvP" },
+	teleport_d = { "Players & spots", "Jugadores y spots" },
+	settings_d = { "Language & configs", "Idioma y configs" },
+
+	refresh = { "Refresh list", "Actualizar lista" },
+	per_min = { "per min", "por min" },
+	per_hour = { "per hour", "por hora" },
+
+	sec_rebirth = { "Rebirth", "Rebirth" },
+	sec_rebirth_d = { "Automatic rebirths", "Rebirths automáticos" },
+	rebirth_goal = { "Rebirth goal", "Meta de rebirths" },
+	rebirth_goal_ph = { "Example: 100", "Ejemplo: 100" },
+	rebirth_target_on = { "Auto Rebirth (goal)", "Auto Rebirth (meta)" },
+	rebirth_inf_on = { "Auto Rebirth (infinite)", "Auto Rebirth (infinito)" },
+	n_goal_done = { "Rebirth goal reached", "Meta de rebirths alcanzada" },
+	sec_brawl = { "Brawls", "Brawls" },
+	sec_brawl_d = { "Join brawls by itself", "Unirse a brawls solo" },
+	auto_brawl = { "Auto Join Brawls", "Auto Unirse a Brawls" },
+	sec_tools = { "Tools", "Herramientas" },
+	sec_tools_d = { "Speed up your tools", "Acelera tus herramientas" },
+	fast_tools = { "Fast Tools", "Herramientas rápidas" },
+
+	sec_strength = { "Strength Farm", "Farmeo de fuerza" },
+	sec_strength_d = { "Fast reps", "Reps rápidas" },
+	workout_tool = { "Workout tool", "Herramienta" },
+	rep_burst = { "Reps per burst", "Reps por ráfaga" },
+	auto_strength = { "Auto Farm Strength", "Auto Farmear Fuerza" },
+	sec_eggs = { "Eggs", "Huevos" },
+	sec_eggs_d = { "Boost while farming", "Boost mientras farmeas" },
+	egg_mode = { "Egg mode", "Modo huevo" },
+	egg_off = { "Off", "Apagado" },
+	egg_30 = { "Every 30 min", "Cada 30 min" },
+	egg_always = { "Whenever possible", "Siempre que se pueda" },
+	sec_rates = { "Rates", "Tasas" },
+	sec_rates_d = { "Live projection", "Proyección en vivo" },
+	rates_title = { "Live rates", "Tasas en vivo" },
+
+	sec_move = { "Movement", "Movimiento" },
+	sec_move_d = { "Speed, jump and gravity", "Velocidad, salto y gravedad" },
+	walk_speed = { "Walk speed", "Velocidad" },
+	jump_power = { "Jump power", "Salto" },
+	gravity = { "Gravity", "Gravedad" },
+	apply_move = { "Apply values", "Aplicar valores" },
+	sec_utils = { "Utilities", "Utilidades" },
+	sec_utils_d = { "Quality of life", "Comodidad" },
+	inf_jump = { "Infinite Jump", "Salto infinito" },
+	noclip = { "Noclip", "Noclip" },
+	lock_pos = { "Lock Position", "Bloquear posición" },
+	anti_afk = { "Anti AFK", "Anti AFK" },
+	sec_server = { "Server", "Servidor" },
+	sec_server_d = { "Rejoin and hop", "Reconectar y cambiar" },
+	rejoin = { "Rejoin same server", "Reconectar al mismo servidor" },
+	server_hop = { "Server Hop", "Cambiar de servidor" },
+	n_no_server = { "No free server found", "No se encontró servidor libre" },
+	n_hop_fail = { "Could not fetch servers", "No se pudo obtener servidores" },
+	sec_scripts = { "External scripts", "Scripts externos" },
+	sec_scripts_d = { "Third party tools", "Herramientas externas" },
+	run_iy = { "Infinite Yield", "Infinite Yield" },
+
+	sec_snacks = { "Snack list", "Lista de snacks" },
+	sec_snacks_d = { "Items from your inventory", "Items de tu inventario" },
+	snack_list = { "Snacks", "Snacks" },
+	eat_once = { "Eat once", "Comer una vez" },
+	auto_eat = { "Auto Eat", "Auto Comer" },
+	eat_delay = { "Eat delay", "Espera al comer" },
+	n_no_snack = { "Select a snack first", "Selecciona un snack primero" },
+
+	sec_crystals = { "Shop", "Tienda" },
+	sec_crystals_d = { "Crystals and pets", "Cristales y mascotas" },
+	crystal_list = { "Shop items", "Items de tienda" },
+	auto_buy = { "Auto Buy", "Auto Comprar" },
+	buy_delay = { "Buy delay", "Espera al comprar" },
+	n_no_crystals = { "Shop folder not found", "No se encontró la tienda" },
+
+	sec_data = { "Session tracker", "Seguimiento de sesión" },
+	sec_data_d = { "Session, 1 hour and 1 day", "Sesión, 1 hora y 1 día" },
+	data_title = { "Gains", "Ganancias" },
+	time_label = { "Session time", "Tiempo de sesión" },
+	session = { "Session", "Sesión" },
+	total = { "Total", "Total" },
+	one_hour = { "Last hour", "Última hora" },
+	one_day = { "Last day", "Último día" },
+	reset_session = { "Reset session", "Reiniciar sesión" },
+	copy_summary = { "Copy summary", "Copiar resumen" },
+	n_reset = { "Session reset", "Sesión reiniciada" },
+	n_copied = { "Copied to clipboard", "Copiado al portapapeles" },
+
+	sec_live = { "Live stats", "Stats en vivo" },
+	sec_live_d = { "Current values and rates", "Valores y tasas actuales" },
+	live_title = { "Your stats", "Tus stats" },
+	sec_spy = { "Spy player", "Espiar jugador" },
+	sec_spy_d = { "See another player's stats", "Mira los stats de otro jugador" },
+	spy_player = { "Players", "Jugadores" },
+	spy_none = { "Select a player", "Selecciona un jugador" },
+
+	sec_kill = { "Kill options", "Opciones de kill" },
+	sec_kill_d = { "Punch based, no teleport", "Con golpes, sin teleport" },
+	kill_targets = { "Targets", "Objetivos" },
+	kill_selected = { "Kill Selected", "Matar seleccionados" },
+	kill_all = { "Kill Everyone", "Matar a todos" },
+	ignore_friends = { "Ignore friends", "Ignorar amigos" },
+	kill_range = { "Max distance", "Distancia máxima" },
+
+	sec_tp_players = { "Players", "Jugadores" },
+	sec_tp_players_d = { "Go to a player", "Ir con un jugador" },
+	tp_player_list = { "Players", "Jugadores" },
+	tp_to_player = { "Teleport to player", "Ir al jugador" },
+	sec_spots = { "Saved spots", "Spots guardados" },
+	sec_spots_d = { "Save and reuse positions", "Guarda y reutiliza posiciones" },
+	spot_name = { "Spot name", "Nombre del spot" },
+	spot_ph = { "Example: Mythical Gym", "Ejemplo: Mythical Gym" },
+	save_spot = { "Save current position", "Guardar posición actual" },
+	spot_list = { "Spots", "Spots" },
+	tp_spot = { "Teleport to spot", "Ir al spot" },
+	delete_spot = { "Delete spot", "Borrar spot" },
+	copy_pos = { "Copy position", "Copiar posición" },
+	n_spot_saved = { "Spot saved", "Spot guardado" },
+	n_spot_deleted = { "Spot deleted", "Spot borrado" },
+	n_no_root = { "Character not found", "Personaje no encontrado" },
+	n_name_needed = { "Write a name first", "Escribe un nombre primero" },
+	n_select_first = { "Select an option first", "Selecciona una opción primero" },
+
+	sec_language = { "Language", "Idioma" },
+	sec_language_d = { "Auto detects your account", "Detecta tu cuenta" },
+	language = { "Language", "Idioma" },
+	lang_auto = { "Auto", "Automático" },
+	sec_general = { "General", "General" },
+	sec_general_d = { "Hub options", "Opciones del hub" },
+	notifications = { "Notifications", "Notificaciones" },
+	sec_configs = { "Configs", "Configs" },
+	sec_configs_d = { "Save and load flags", "Guardar y cargar flags" },
+	saved_configs = { "Saved configs", "Configs guardadas" },
+	config_name = { "Config name", "Nombre del config" },
+	config_ph = { "myconfig", "miconfig" },
+	save_config = { "Save config", "Guardar config" },
+	load_config = { "Load config", "Cargar config" },
+	delete_config = { "Delete config", "Borrar config" },
+	autoload = { "Set as autoload", "Poner como autoload" },
+	danger_zone = { "Danger zone", "Zona peligrosa" },
+	unload_ui = { "Unload hub", "Descargar hub" },
+	n_cfg_saved = { "Config saved", "Config guardado" },
+	n_cfg_loaded = { "Config loaded", "Config cargado" },
+	n_cfg_missing = { "Config not found", "Config no encontrado" },
+	n_autoload = { "Autoload set", "Autoload establecido" },
+}
+
+H.Tabs = {}
+
+H.T = function(key)
+	local entry = D.L[key]
+	if not entry then
+		return key
+	end
+	return entry[MH.Lang == "es" and 2 or 1]
+end
+
+H.EnsureFolder = function()
+	if makefolder and isfolder and not isfolder(D.Folder) then
+		pcall(makefolder, D.Folder)
+	end
+end
+
+H.ReadFile = function(name)
+	if not (isfile and readfile) then
+		return nil
+	end
+	local path = D.Folder .. "/" .. name
+	local ok, data = pcall(function()
+		if isfile(path) then
+			return readfile(path)
+		end
+		return nil
+	end)
+	if ok then
+		return data
+	end
+	return nil
+end
+
+H.WriteFile = function(name, data)
+	if not writefile then
+		return false
+	end
+	H.EnsureFolder()
+	return (pcall(writefile, D.Folder .. "/" .. name, data))
+end
+
+H.Detect = function()
+	local saved = H.ReadFile("Language.txt")
+	if saved then
+		saved = string.gsub(saved, "%s", "")
+		if saved == "en" or saved == "es" then
+			return saved
+		end
+	end
+	local id = ""
+	pcall(function()
+		id = LP.LocaleId
+	end)
+	if id == "" then
+		pcall(function()
+			id = S.LocalizationService.RobloxLocaleId
+		end)
+	end
+	if id == "" then
+		pcall(function()
+			id = S.LocalizationService.SystemLocaleId
+		end)
+	end
+	if string.sub(string.lower(id), 1, 2) == "es" then
+		return "es"
+	end
+	return "en"
+end
+
+H.Reset = function()
+	MH.Gen = MH.Gen + 1
+	for key, conn in pairs(C) do
+		pcall(function()
+			conn:Disconnect()
+		end)
+		C[key] = nil
+	end
+	table.clear(V)
+	table.clear(St)
+	St.Busy = {}
+	St.Cache = {}
+end
+
+H.Stop = function(name)
+	local conn = C[name]
+	if conn then
+		pcall(function()
+			conn:Disconnect()
+		end)
+		C[name] = nil
+	end
+end
+
+H.Run = function(name, interval, fn)
+	H.Stop(name)
+	local gen = MH.Gen
+	local acc = 0
+	C[name] = RunService.Heartbeat:Connect(function(dt)
+		if MH.Gen ~= gen or not V[name] then
+			H.Stop(name)
+			return
+		end
+		acc = acc + dt
+		if acc < interval then
+			return
+		end
+		acc = 0
+		if St.Busy[name] then
+			return
+		end
+		St.Busy[name] = true
+		pcall(fn)
+		St.Busy[name] = false
+	end)
+end
+
+H.Tick = function(name, interval, fn)
+	V[name] = true
+	H.Run(name, interval, fn)
+end
+
+H.Bind = function(name, interval, fn, onChange)
+	return function(value)
+		V[name] = value
+		if value then
+			H.Run(name, interval, fn)
+		else
+			H.Stop(name)
+		end
+		if onChange then
+			onChange(value)
+		end
+	end
+end
+
+H.Notify = function(title, text, icon)
+	if V.NotifyOff or not R.App then
+		return
+	end
+	pcall(function()
+		R.App.Library:Notification({
 			Title = title,
-			Description = desc,
+			Description = text,
 			Duration = 3,
 			Icon = icon or "bell",
+		})
+	end)
+end
+
+H.Hum = function()
+	local char = LP.Character
+	return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+H.Root = function()
+	local char = LP.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+H.Remote = function(name)
+	local cached = St.Cache[name]
+	if cached and cached.Parent then
+		return cached
+	end
+	local found = LP:FindFirstChild(name)
+	if not found then
+		local folder = RS:FindFirstChild("rEvents")
+		found = folder and folder:FindFirstChild(name)
+	end
+	if not found then
+		found = RS:FindFirstChild(name)
+	end
+	St.Cache[name] = found
+	return found
+end
+
+H.Fire = function(name, ...)
+	local remote = H.Remote(name)
+	if not remote then
+		return false
+	end
+	if remote:IsA("RemoteFunction") then
+		return remote:InvokeServer(...)
+	end
+	remote:FireServer(...)
+	return true
+end
+
+H.Rebirth = function()
+	local folder = RS:FindFirstChild("rEvents")
+	if not folder then
+		return
+	end
+	local remote = folder:FindFirstChild("rebirthRemote") or folder:FindFirstChild("rebirthEvent")
+	if not remote then
+		return
+	end
+	if remote:IsA("RemoteFunction") then
+		remote:InvokeServer("rebirthRequest")
+	else
+		remote:FireServer("rebirthRequest")
+	end
+end
+
+H.StatOf = function(player, name)
+	local stats = player:FindFirstChild("leaderstats")
+	local value = stats and stats:FindFirstChild(name)
+	if not value then
+		value = player:FindFirstChild(name)
+	end
+	if value and (value:IsA("IntValue") or value:IsA("NumberValue")) then
+		return value.Value
+	end
+	return 0
+end
+
+H.Stat = function(name)
+	return H.StatOf(LP, name)
+end
+
+H.Commas = function(n)
+	local sign = n < 0 and "-" or ""
+	local digits = string.format("%.0f", math.abs(n))
+	local spaced = string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")
+	local out = string.reverse(spaced)
+	out = string.gsub(out, "^,", "")
+	return sign .. out
+end
+
+H.Abbrev = function(n)
+	local units = { { 1e15, "Qa" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+	local abs = math.abs(n)
+	for _, unit in ipairs(units) do
+		if abs >= unit[1] then
+			local text = string.format("%.2f", n / unit[1])
+			text = string.gsub(text, "%.?0+$", "")
+			return text .. unit[2]
+		end
+	end
+	return string.format("%.0f", n)
+end
+
+H.Full = function(n)
+	if math.abs(n) >= 1000 then
+		return H.Commas(n) .. " [" .. H.Abbrev(n) .. "]"
+	end
+	return H.Commas(n)
+end
+
+H.Sample = function()
+	St.Samples = St.Samples or {}
+	local now = os.clock()
+	for _, stat in ipairs(D.StatNames) do
+		local list = St.Samples[stat]
+		if not list then
+			list = {}
+			St.Samples[stat] = list
+		end
+		table.insert(list, { now, H.Stat(stat) })
+		if #list > 120 then
+			table.remove(list, 1)
+		end
+	end
+end
+
+H.Rate = function(stat)
+	local list = St.Samples and St.Samples[stat]
+	if not list or #list < 2 then
+		return 0
+	end
+	local first = list[1]
+	local last = list[#list]
+	local span = last[1] - first[1]
+	if span <= 0 then
+		return 0
+	end
+	return (last[2] - first[2]) / span * 60
+end
+
+H.EatSnack = function(name)
+	local char = LP.Character
+	local hum = H.Hum()
+	if not char or not hum then
+		return false
+	end
+	local tool = char:FindFirstChild(name) or LP.Backpack:FindFirstChild(name)
+	if not tool then
+		return false
+	end
+	if tool.Parent ~= char then
+		hum:EquipTool(tool)
+		task.wait(0.1)
+	end
+	local event = tool:FindFirstChildWhichIsA("RemoteEvent", true)
+	if event then
+		event:FireServer()
+	else
+		tool:Activate()
+	end
+	return true
+end
+
+H.PlayerNames = function()
+	local names = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LP then
+			table.insert(names, player.Name)
+		end
+	end
+	table.sort(names)
+	return names
+end
+
+H.BindPlayerList = function(listbox, key)
+	local function refresh()
+		pcall(function()
+			listbox:Refresh(H.PlayerNames())
+		end)
+	end
+	refresh()
+	C[key .. "Add"] = Players.PlayerAdded:Connect(refresh)
+	C[key .. "Rem"] = Players.PlayerRemoving:Connect(function()
+		task.delay(0.15, refresh)
+	end)
+	return refresh
+end
+
+H.LoadUI = function()
+	local raw = game:HttpGet(D.UIUrl)
+	local from = "local page=folder:Page({Name=spec.Name,Icon=spec.Icon or Config.TabIcon,Columns=2})"
+	local to = "local page=folder:Page({Name=spec.Name,Icon=spec.Icon or Config.TabIcon,SubTitle=spec.SubTitle,Columns=2})"
+	local first, last = string.find(raw, from, 1, true)
+	if first then
+		raw = string.sub(raw, 1, first - 1) .. to .. string.sub(raw, last + 1)
+	end
+	return loadstring(raw)()
+end
+
+do
+	local function rebirthTick()
+		local goal = tonumber(V.RebirthGoal) or 0
+		if V.RebirthMode == "goal" and H.Stat("Rebirths") >= goal then
+			V.RebirthMode = nil
+			V.Rebirth = false
+			H.Stop("Rebirth")
+			if R.RebirthGoalToggle then
+				R.RebirthGoalToggle:Set(false)
+			end
+			H.Notify(H.T("tab_farm"), H.T("n_goal_done"), "check")
+			return
+		end
+		H.Rebirth()
+	end
+
+	local function applyFastTools(enable)
+		for _, container in ipairs({ LP.Backpack, LP.Character }) do
+			if container then
+				for _, tool in ipairs(container:GetChildren()) do
+					if tool:IsA("Tool") then
+						local rep = tool:FindFirstChild("repTime")
+						if rep then
+							rep.Value = enable and 0 or 1
+						end
+						local attack = tool:FindFirstChild("attackTime")
+						if attack then
+							attack.Value = enable and 0 or 0.35
+						end
+					end
+				end
+			end
+		end
+	end
+
+	H.Tabs.Farm = function(page, window, library)
+		local rebirth = page:Section({
+			Name = H.T("sec_rebirth"),
+			Description = H.T("sec_rebirth_d"),
+			Icon = "repeat",
+			Side = 1,
+		})
+		rebirth:Textbox({
+			Name = H.T("rebirth_goal"),
+			Flag = "Farm_RebirthGoal",
+			Placeholder = H.T("rebirth_goal_ph"),
+			Numeric = true,
+			Finished = true,
+			Callback = function(value)
+				V.RebirthGoal = value
+			end,
+		})
+		R.RebirthGoalToggle = rebirth:Toggle({
+			Name = H.T("rebirth_target_on"),
+			Flag = "Farm_RebirthGoalToggle",
+			Default = false,
+			Callback = function(on)
+				if on then
+					if R.RebirthInfToggle then
+						R.RebirthInfToggle:Set(false)
+					end
+					V.RebirthMode = "goal"
+					V.Rebirth = true
+					H.Run("Rebirth", 1, rebirthTick)
+				elseif V.RebirthMode == "goal" then
+					V.RebirthMode = nil
+					V.Rebirth = false
+					H.Stop("Rebirth")
+				end
+			end,
+		})
+		R.RebirthInfToggle = rebirth:Toggle({
+			Name = H.T("rebirth_inf_on"),
+			Flag = "Farm_RebirthInfToggle",
+			Default = false,
+			Callback = function(on)
+				if on then
+					if R.RebirthGoalToggle then
+						R.RebirthGoalToggle:Set(false)
+					end
+					V.RebirthMode = "infinite"
+					V.Rebirth = true
+					H.Run("Rebirth", 1, rebirthTick)
+				elseif V.RebirthMode == "infinite" then
+					V.RebirthMode = nil
+					V.Rebirth = false
+					H.Stop("Rebirth")
+				end
+			end,
+		})
+
+		local brawl = page:Section({
+			Name = H.T("sec_brawl"),
+			Description = H.T("sec_brawl_d"),
+			Icon = "sword",
+			Side = 2,
+		})
+		brawl:Toggle({
+			Name = H.T("auto_brawl"),
+			Flag = "Farm_AutoBrawl",
+			Default = false,
+			Callback = H.Bind("AutoBrawl", 1, function()
+				H.Fire("brawlEvent", "joinBrawl")
+			end),
+		})
+
+		local tools = page:Section({
+			Name = H.T("sec_tools"),
+			Description = H.T("sec_tools_d"),
+			Icon = "hammer",
+			Side = 2,
+		})
+		tools:Toggle({
+			Name = H.T("fast_tools"),
+			Flag = "Farm_FastTools",
+			Default = false,
+			Callback = H.Bind("FastTools", 1, function()
+				applyFastTools(true)
+			end, function(on)
+				if not on then
+					applyFastTools(false)
+				end
+			end),
 		})
 	end
 end
 
-local function BuildBasics(page, window, library)
-	local Toggles = page:Section({
-		Name = "Toggles", Description = "Switches y addons", Icon = "zap", Side = 1,
-	})
-
-	Toggles:Toggle({
-		Name = "Toggle simple",
-		Flag = "Demo_Toggle",
-		Default = false,
-		Callback = function(v) Notify("Toggle", "Estado: " .. tostring(v)) end,
-	})
-
-	Toggles:Toggle({
-		Name = "Toggle + Keybind",
-		Flag = "Demo_ToggleKeybind",
-		Default = false,
-		Callback = function(v) print("Toggle+Keybind:", v) end,
-	}):Keybind({
-		Flag = "Demo_ToggleKeybind_Key",
-		Key = Enum.KeyCode.X,
-	})
-
-	local TColor = Toggles:Toggle({
-		Name = "Toggle + Colorpicker",
-		Flag = "Demo_ToggleColor",
-		Default = true,
-	})
-	TColor:Colorpicker({
-		Flag = "Demo_ToggleColor_Picker",
-		Default = Color3.fromRGB(163, 61, 214),
-		Callback = function(color, alpha) print("Color:", color, alpha) end,
-	})
-
-	local THot = Toggles:Toggle({
-		Name = "Toggle + Hotkey (H)",
-		Flag = "Demo_ToggleHotkey",
-		Default = false,
-		Callback = function(v) Notify("Hotkey toggle", tostring(v)) end,
-	})
-	THot:Hotkey(Enum.KeyCode.H)
-
-	local TSet = Toggles:Toggle({
-		Name = "Toggle + Settings",
-		Flag = "Demo_ToggleSettings",
-		Default = false,
-	})
-	local Sub = TSet:Settings(170)
-	Sub:Toggle({ Name = "Opcion A", Flag = "Demo_SubA", Default = true })
-	Sub:Toggle({ Name = "Opcion B", Flag = "Demo_SubB", Default = false })
-	Sub:Slider({ Name = "Intensidad", Flag = "Demo_SubSlider", Min = 0, Max = 10, Default = 5, Decimals = 1 })
-
-	local Buttons = page:Section({
-		Name = "Botones", Description = "Acciones", Icon = "mouse-pointer", Side = 1,
-	})
-
-	Buttons:Button({
-		Name = "Boton simple",
-		Callback = function() Notify("Boton", "Presionaste el boton", "check") end,
-	})
-
-	Buttons:Button({
-		Name = "Boton con icono",
-		Icon = "rocket",
-		Callback = function() Notify("Rocket", "Despegando...", "rocket") end,
-	})
-
-	local HB = Buttons:Button({
-		Name = "Boton con Hotkey (J)",
-		Icon = "zap",
-		Callback = function() Notify("Hotkey", "Presionaste J") end,
-	})
-	HB:Hotkey(Enum.KeyCode.J)
-
-	Buttons:Button({
-		Name = "Copiar UserId",
-		Icon = "copy",
-		Callback = function()
-			if setclipboard then setclipboard(tostring(LocalPlayer.UserId)) end
-			Notify("Copiado", tostring(LocalPlayer.UserId), "copy")
-		end,
-	})
-
-	local Sliders = page:Section({
-		Name = "Sliders", Description = "Valores numericos", Icon = "sliders-horizontal", Side = 2,
-	})
-
-	Sliders:Slider({
-		Name = "Slider entero", Flag = "Demo_SliderInt",
-		Min = 0, Max = 100, Default = 50, Decimals = 1, Suffix = "%",
-		Callback = function(v) print("Slider int:", v) end,
-	})
-
-	Sliders:Slider({
-		Name = "Slider decimal", Flag = "Demo_SliderDec",
-		Min = 0, Max = 5, Default = 1.5, Decimals = 0.1, Suffix = "x",
-	})
-
-	Sliders:Slider({
-		Name = "Field of View", Flag = "Demo_FOV",
-		Min = 40, Max = 120, Default = 70, Decimals = 1,
-		Callback = function(v)
-			local cam = workspace.CurrentCamera
-			if cam then cam.FieldOfView = v end
-		end,
-	})
-
-	local Labels = page:Section({
-		Name = "Textos", Description = "Label / Paragraph / Divider", Icon = "info", Side = 2,
-	})
-
-	Labels:Label("Label simple")
-	local ColorLabel = Labels:Label("Label con Colorpicker")
-	ColorLabel:Colorpicker({
-		Flag = "Demo_LabelColor",
-		Default = Color3.fromRGB(0, 170, 255),
-		Callback = function(c) print("Label color:", c) end,
-	})
-
-	Labels:Divider()
-	Labels:Divider({ Title = "Divisor con titulo" })
-
-	local Para = Labels:Paragraph({
-		Title = "Paragraph",
-		Text = "Soporta <b>RichText</b> y texto en varias lineas para describir funciones.",
-		Icon = "info",
-	})
-	Para:SetStatus("green", "Estado: todo OK")
-end
-
-local function BuildDropdowns(page, window, library)
-	local Drops = page:Section({
-		Name = "Dropdowns", Description = "Seleccion", Icon = "list", Side = 1,
-	})
-
-	Drops:Dropdown({
-		Name = "Dropdown simple", Flag = "Demo_Drop",
-		Items = { "Uno", "Dos", "Tres", "Cuatro" },
-		Default = "Dos", Size = 140,
-		Callback = function(v) print("Dropdown:", v) end,
-	})
-
-	Drops:MultiDropdown({
-		Name = "Multi dropdown", Flag = "Demo_Multi",
-		Items = { "Rojo", "Verde", "Azul", "Amarillo", "Morado" },
-		Default = { "Rojo", "Azul" }, Size = 140,
-		Callback = function(v) print("Multi:", table.concat(v, ", ")) end,
-	})
-
-	Drops:DropdownAmount({
-		Name = "Dropdown + cantidad", Flag = "Demo_Amount",
-		Items = { "Pesa", "Proteina", "Barra" },
-		IsMulti = true, DefaultAmount = 1, Size = 140,
-		Callback = function(v)
-			for name, amount in pairs(v) do print(name, amount) end
-		end,
-	})
-
-	Drops:PriorityDropdown({
-		Name = "Dropdown + prioridad", Flag = "Demo_Priority",
-		Items = { "Objetivo A", "Objetivo B", "Objetivo C" }, Size = 140,
-		Callback = function(name, selected, priority)
-			print(name, selected, priority)
-		end,
-	})
-
-	local Lists = page:Section({
-		Name = "Listas", Description = "Listbox / InputList", Icon = "layout-list", Side = 2,
-	})
-
-	Lists:Listbox({
-		Name = "Listbox simple", Flag = "Demo_Listbox",
-		Items = { "Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta" },
-		Size = 150,
-		Callback = function(v) print("Listbox:", v) end,
-	})
-
-	Lists:Listbox({
-		Name = "Listbox multi", Flag = "Demo_ListboxMulti",
-		Items = { "Lunes", "Martes", "Miercoles", "Jueves", "Viernes" },
-		Multi = true, Size = 150,
-		Callback = function(v) print("Listbox multi:", table.concat(v, ", ")) end,
-	})
-
-	Lists:InputList({
-		Name = "Lista de nombres", Flag = "Demo_InputList",
-		Placeholder = "Escribe y presiona +",
-		Callback = function(list) print("InputList:", table.concat(list, ", ")) end,
-	})
-end
-
-local function BuildInputs(page, window, library)
-	local Text = page:Section({
-		Name = "Textbox", Description = "Entradas de texto", Icon = "pen", Side = 1,
-	})
-
-	Text:Textbox({
-		Name = "Texto libre", Flag = "Demo_Text",
-		Placeholder = "Escribe algo...",
-		Callback = function(v) print("Texto:", v) end,
-	})
-
-	Text:Textbox({
-		Name = "Solo numeros", Flag = "Demo_Numeric",
-		Placeholder = "123", Numeric = true, Finished = true,
-		Callback = function(v) print("Numero:", v) end,
-	})
-
-	local names = {}
-	for _, p in ipairs(Players:GetPlayers()) do table.insert(names, p.Name) end
-	Text:Textbox({
-		Name = "Autocompletar jugador", Flag = "Demo_Auto",
-		Placeholder = "Nombre...", AutoComplete = true, CompleteOptions = names,
-		Callback = function(v) print("Jugador:", v) end,
-	})
-
-	local Keys = page:Section({
-		Name = "Keybinds", Description = "Modos Toggle / Hold / Always", Icon = "key", Side = 2,
-	})
-
-	Keys:Keybind({
-		Name = "Keybind accion 1", Flag = "Demo_Key1",
-		Default = Enum.KeyCode.E,
-		Callback = function(active) print("Key1 activo:", active) end,
-	})
-
-	Keys:Keybind({
-		Name = "Keybind accion 2", Flag = "Demo_Key2",
-		Default = Enum.KeyCode.Q,
-		Callback = function(active) print("Key2 activo:", active) end,
-	})
-end
-
-local function BuildTabbox(page, window, library)
-	local Box = page:Tabbox({ Side = 1 })
-
-	local General = Box:AddTab({ Name = "General", Icon = "settings" })
-	General:Toggle({ Name = "Opcion general", Flag = "Demo_TB_Gen" })
-	General:Slider({ Name = "Valor general", Flag = "Demo_TB_GenS", Min = 0, Max = 50, Default = 10, Decimals = 1 })
-
-	local Visual = Box:AddTab({ Name = "Visual", Icon = "eye" })
-	Visual:Toggle({ Name = "Mostrar cosas", Flag = "Demo_TB_Vis" })
-	Visual:Label("Color"):Colorpicker({ Flag = "Demo_TB_Col", Default = Color3.fromRGB(255, 80, 80) })
-
-	local Misc = Box:AddTab({ Name = "Misc", Icon = "wrench" })
-	Misc:Button({ Name = "Boton en tab", Callback = function() Notify("Tabbox", "Boton desde Misc") end })
-
-	local Box2 = page:Tabbox({ Side = 2 })
-	local T1 = Box2:AddTab({ Name = "Uno" })
-	T1:Paragraph({ Title = "Tab Uno", Text = "Contenido de la primera pestana." })
-	local T2 = Box2:AddTab({ Name = "Dos" })
-	T2:Paragraph({ Title = "Tab Dos", Text = "Contenido de la segunda pestana." })
-
-	local Fold = page:Section({
-		Name = "Seccion plegable", Description = "Pulsa la flecha para colapsar", Icon = "layers", Side = 2,
-	})
-	Fold:Label("Esta seccion se puede plegar")
-	Fold:Toggle({ Name = "Algo dentro", Flag = "Demo_Fold" })
-end
-
-local function BuildSettings(page, window, library)
-	local Theme = page:Section({
-		Name = "Tema", Description = "Personaliza la UI", Icon = "palette", Side = 1,
-	})
-
-	Theme:Label("Color de acento"):Colorpicker({
-		Flag = "Cfg_Accent",
-		Default = library.Theme.Accent,
-		Callback = function(c) library:SetInterfaceColor(c) end,
-	})
-
-	Theme:Slider({
-		Name = "Transparencia fondo", Flag = "Cfg_Transp",
-		Min = 0, Max = 1, Default = 0.16, Decimals = 0.01,
-		Callback = function(v) window:SetTransparency(v) end,
-	})
-
-	Theme:Toggle({
-		Name = "Modo claro", Flag = "Cfg_Light", Default = false,
-		Callback = function(v) window:SetLightMode(v) end,
-	})
-
-	Theme:Toggle({
-		Name = "Barra de sesion", Flag = "Cfg_Bar", Default = true,
-		Callback = function(v) window:SetSessionBar(v) end,
-	})
-
-	Theme:Toggle({
-		Name = "Nieve", Flag = "Cfg_Snow", Default = true,
-		Callback = function(v) window:SetSnow(v) end,
-	})
-
-	Theme:Dropdown({
-		Name = "Fuente", Flag = "Cfg_Font",
-		Items = { "Original", "Gotham", "Arcade", "Sci-Fi", "Bangers", "Fredoka", "Luckiest Guy", "Oswald", "Ubuntu", "Code", "Cartoon", "Source Sans" },
-		Default = "Original", Size = 140,
-		Callback = function(v) window:SetFont(v) end,
-	})
-
-	Theme:Button({
-		Name = "Resetear acento", Icon = "refresh-cw",
-		Callback = function()
-			library:SetInterfaceColor(Color3.fromRGB(163, 61, 214), Color3.fromRGB(109, 43, 139))
-		end,
-	})
-
-	local Cfg = page:Section({
-		Name = "Configs", Description = "Guardar / cargar flags", Icon = "save", Side = 2,
-	})
-
-	local NameBox = Cfg:Textbox({ Name = "Nombre", Flag = "Cfg_Name", Placeholder = "miconfig" })
-	local List = Cfg:Listbox({
-		Name = "Guardadas", Flag = "Cfg_List", Items = {}, Size = 120,
-		Callback = function(v) if v then NameBox:Set(v:gsub("%.json$", "")) end end,
-	})
-	window.ConfigsList = List
-
-	local function path()
-		local n = NameBox:Get()
-		if n == "" then return nil end
-		return library.Folders.Configs .. "/" .. n .. ".json"
+do
+	local function strengthTick()
+		local char = LP.Character
+		local hum = H.Hum()
+		if not char or not hum or hum.Health <= 0 then
+			return
+		end
+		local name = V.WorkoutTool or "Weight"
+		if not char:FindFirstChild(name) then
+			local tool = LP.Backpack:FindFirstChild(name)
+			if tool then
+				hum:EquipTool(tool)
+			end
+		end
+		local remote = St.StrengthEvt
+		if not remote or not remote.Parent then
+			remote = H.Remote("muscleEvent")
+			St.StrengthEvt = remote
+		end
+		if not remote then
+			return
+		end
+		for _ = 1, V.RepBurst or 10 do
+			remote:FireServer("rep")
+		end
 	end
 
-	Cfg:Button({
-		Name = "Guardar config", Icon = "save",
-		Callback = function()
-			local p = path()
-			if not p then return Notify("Configs", "Escribe un nombre", "alert-circle") end
-			writefile(p, library:GetConfig())
-			window:RefreshConfigsList(List)
-			Notify("Configs", "Guardada", "check")
-		end,
-	})
-
-	Cfg:Button({
-		Name = "Cargar config", Icon = "download",
-		Callback = function()
-			local p = path()
-			if p and isfile(p) then
-				library:LoadConfig(readfile(p))
-				Notify("Configs", "Cargada", "check")
-			else
-				Notify("Configs", "No existe", "alert-circle")
+	local function eggTick()
+		local mode = V.EggMode
+		if mode == H.T("egg_30") then
+			local now = os.clock()
+			if St.LastEgg and now - St.LastEgg < 1800 then
+				return
 			end
-		end,
-	})
+			if H.EatSnack("Protein Egg") then
+				St.LastEgg = now
+			end
+		elseif mode == H.T("egg_always") then
+			H.EatSnack("Protein Egg")
+		end
+	end
 
-	Cfg:Button({
-		Name = "Borrar config", Icon = "trash-2",
-		Callback = function()
-			local p = path()
-			if p and isfile(p) then delfile(p) end
-			window:RefreshConfigsList(List)
-		end,
-	})
+	H.Tabs.Packs = function(page, window, library)
+		local strength = page:Section({
+			Name = H.T("sec_strength"),
+			Description = H.T("sec_strength_d"),
+			Icon = "zap",
+			Side = 1,
+		})
+		strength:Dropdown({
+			Name = H.T("workout_tool"),
+			Flag = "Packs_Tool",
+			Items = D.Tools,
+			Default = "Weight",
+			Size = 140,
+			Callback = function(value)
+				V.WorkoutTool = value
+			end,
+		})
+		strength:Slider({
+			Name = H.T("rep_burst"),
+			Flag = "Packs_Burst",
+			Min = 1,
+			Max = 50,
+			Default = 10,
+			Decimals = 1,
+			Callback = function(value)
+				V.RepBurst = value
+			end,
+		})
+		strength:Toggle({
+			Name = H.T("auto_strength"),
+			Flag = "Packs_AutoStrength",
+			Default = false,
+			Callback = H.Bind("AutoStrength", 0, strengthTick),
+		})
 
-	Cfg:Button({
-		Name = "Refrescar lista", Icon = "refresh-cw",
-		Callback = function() window:RefreshConfigsList(List) end,
-	})
+		local eggs = page:Section({
+			Name = H.T("sec_eggs"),
+			Description = H.T("sec_eggs_d"),
+			Icon = "gift",
+			Side = 1,
+		})
+		eggs:Dropdown({
+			Name = H.T("egg_mode"),
+			Flag = "Packs_EggMode",
+			Items = { H.T("egg_off"), H.T("egg_30"), H.T("egg_always") },
+			Default = H.T("egg_off"),
+			Size = 150,
+			Callback = function(value)
+				V.EggMode = value
+			end,
+		})
+		H.Tick("EggTick", 5, eggTick)
 
-	Cfg:Button({
-		Name = "Autoload (guardar actual)", Icon = "play",
-		Callback = function()
-			local n = NameBox:Get()
-			if n == "" then return end
-			writefile(library.Folders.Configs .. "/autoload.txt", n .. ".json")
-			Notify("Configs", "Autoload: " .. n, "check")
-		end,
-	})
-
-	Cfg:Divider({ Title = "Zona peligrosa" })
-	Cfg:Button({
-		Name = "Descargar UI", Icon = "power",
-		Callback = function() library:Unload() end,
-	})
+		local rates = page:Section({
+			Name = H.T("sec_rates"),
+			Description = H.T("sec_rates_d"),
+			Icon = "gauge",
+			Side = 2,
+		})
+		local paragraph = rates:Paragraph({
+			Title = H.T("rates_title"),
+			Text = "...",
+			Icon = "activity",
+		})
+		H.Tick("PacksTick", 1, function()
+			local lines = {}
+			for _, stat in ipairs({ "Strength", "Durability" }) do
+				local rate = H.Rate(stat)
+				table.insert(lines, "<b>" .. stat .. "</b>: " .. H.Full(H.Stat(stat)))
+				table.insert(lines, H.Full(rate) .. " " .. H.T("per_min") .. "  |  " .. H.Full(rate * 60) .. " " .. H.T("per_hour"))
+			end
+			paragraph:SetText(table.concat(lines, "\n"))
+		end)
+	end
 end
 
-App = UI.Mount({
-	Name = "Mystery Hub",
-	Home = "Home",
-	Overview = "Overview",
-	Welcome = "Example completo de la libreria: pulsa LeftControl para abrir/cerrar.",
-	Accent = "A33DD6",
-	Search = true,
-	Compact = false,
-	FastPageSwitch = true,
-	SessionBar = true,
-	Snow = true,
-	KeybindList = true,
-	OpenKey = "LeftControl",
-	Folder = "MysteryHubExample",
-	MobileScale = 1.12,
+do
+	local function moveTick()
+		local hum = H.Hum()
+		if not hum then
+			return
+		end
+		hum.WalkSpeed = V.Speed or 16
+		hum.UseJumpPower = true
+		hum.JumpPower = V.Jump or 50
+		S.Workspace.Gravity = V.Gravity or 196.2
+	end
 
-	Folders = {
-		{ Name = "Elementos", Open = true, Tabs = {
-			{ Name = "Basicos",   Icon = "layers",   Build = BuildBasics },
-			{ Name = "Dropdowns", Icon = "list",     Build = BuildDropdowns },
-			{ Name = "Inputs",    Icon = "key",      Build = BuildInputs },
-		} },
-		{ Name = "Avanzado", Open = false, Tabs = {
-			{ Name = "Tabbox",    Icon = "boxes",    Build = BuildTabbox },
-			{ Name = "Ajustes",   Icon = "settings", Build = BuildSettings },
-		} },
-	},
+	local function noclipTick()
+		local char = LP.Character
+		if not char then
+			return
+		end
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
 
-	Discord = {
+	local function lockTick()
+		local root = H.Root()
+		if root and St.LockCF then
+			root.CFrame = St.LockCF
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
+
+	local function rejoin()
+		S.TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+	end
+
+	local function hop()
+		local ok, body = pcall(function()
+			return game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100")
+		end)
+		if not ok then
+			H.Notify(H.T("sec_server"), H.T("n_hop_fail"), "alert-circle")
+			return
+		end
+		local decoded, data = pcall(function()
+			return S.HttpService:JSONDecode(body)
+		end)
+		if not decoded or type(data) ~= "table" then
+			H.Notify(H.T("sec_server"), H.T("n_hop_fail"), "alert-circle")
+			return
+		end
+		for _, server in ipairs(data.data or {}) do
+			if server.id ~= game.JobId and server.playing < server.maxPlayers then
+				S.TeleportService:TeleportToPlaceInstance(game.PlaceId, server.id, LP)
+				return
+			end
+		end
+		H.Notify(H.T("sec_server"), H.T("n_no_server"), "alert-circle")
+	end
+
+	H.Tabs.Extras = function(page, window, library)
+		local move = page:Section({
+			Name = H.T("sec_move"),
+			Description = H.T("sec_move_d"),
+			Icon = "gauge",
+			Side = 1,
+		})
+		move:Slider({
+			Name = H.T("walk_speed"),
+			Flag = "Extras_Speed",
+			Min = 16,
+			Max = 200,
+			Default = 16,
+			Decimals = 1,
+			Callback = function(value)
+				V.Speed = value
+			end,
+		})
+		move:Slider({
+			Name = H.T("jump_power"),
+			Flag = "Extras_Jump",
+			Min = 50,
+			Max = 300,
+			Default = 50,
+			Decimals = 1,
+			Callback = function(value)
+				V.Jump = value
+			end,
+		})
+		move:Slider({
+			Name = H.T("gravity"),
+			Flag = "Extras_Gravity",
+			Min = 0,
+			Max = 196,
+			Default = 196,
+			Decimals = 1,
+			Callback = function(value)
+				V.Gravity = value
+			end,
+		})
+		move:Toggle({
+			Name = H.T("apply_move"),
+			Flag = "Extras_ApplyMove",
+			Default = false,
+			Callback = H.Bind("Movement", 0.25, moveTick, function(on)
+				if not on then
+					local hum = H.Hum()
+					if hum then
+						hum.WalkSpeed = 16
+						hum.JumpPower = 50
+					end
+					S.Workspace.Gravity = 196.2
+				end
+			end),
+		})
+
+		local utils = page:Section({
+			Name = H.T("sec_utils"),
+			Description = H.T("sec_utils_d"),
+			Icon = "wand-sparkles",
+			Side = 1,
+		})
+		utils:Toggle({
+			Name = H.T("inf_jump"),
+			Flag = "Extras_InfJump",
+			Default = false,
+			Callback = function(on)
+				V.InfJump = on
+				H.Stop("InfJump")
+				if on then
+					C.InfJump = UIS.JumpRequest:Connect(function()
+						local hum = H.Hum()
+						if V.InfJump and hum then
+							hum:ChangeState(Enum.HumanoidStateType.Jumping)
+						end
+					end)
+				end
+			end,
+		})
+		utils:Toggle({
+			Name = H.T("noclip"),
+			Flag = "Extras_Noclip",
+			Default = false,
+			Callback = H.Bind("Noclip", 0, noclipTick, function(on)
+				if not on then
+					local char = LP.Character
+					if char then
+						for _, name in ipairs({ "HumanoidRootPart", "Head", "Torso", "UpperTorso", "LowerTorso" }) do
+							local part = char:FindFirstChild(name)
+							if part then
+								part.CanCollide = true
+							end
+						end
+					end
+				end
+			end),
+		})
+		utils:Toggle({
+			Name = H.T("lock_pos"),
+			Flag = "Extras_LockPos",
+			Default = false,
+			Callback = function(on)
+				V.LockPos = on
+				if on then
+					local root = H.Root()
+					St.LockCF = root and root.CFrame
+					H.Run("LockPos", 0, lockTick)
+				else
+					H.Stop("LockPos")
+				end
+			end,
+		})
+		utils:Toggle({
+			Name = H.T("anti_afk"),
+			Flag = "Extras_AntiAfk",
+			Default = true,
+			Callback = function(on)
+				V.AntiAfk = on
+				H.Stop("AntiAfk")
+				if on then
+					C.AntiAfk = LP.Idled:Connect(function()
+						S.VirtualUser:CaptureController()
+						S.VirtualUser:ClickButton2(Vector2.new())
+					end)
+				end
+			end,
+		})
+
+		local server = page:Section({
+			Name = H.T("sec_server"),
+			Description = H.T("sec_server_d"),
+			Icon = "server",
+			Side = 2,
+		})
+		server:Button({
+			Name = H.T("rejoin"),
+			Icon = "refresh-cw",
+			Callback = rejoin,
+		})
+		server:Button({
+			Name = H.T("server_hop"),
+			Icon = "globe",
+			Callback = hop,
+		})
+
+		local scripts = page:Section({
+			Name = H.T("sec_scripts"),
+			Description = H.T("sec_scripts_d"),
+			Icon = "terminal",
+			Side = 2,
+		})
+		scripts:Button({
+			Name = H.T("run_iy"),
+			Icon = "terminal",
+			Callback = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+			end,
+		})
+	end
+end
+
+do
+	local function snackNames()
+		local names = {}
+		local seen = {}
+		for _, container in ipairs({ LP.Backpack, LP.Character }) do
+			if container then
+				for _, tool in ipairs(container:GetChildren()) do
+					if tool:IsA("Tool") and not D.Workout[tool.Name] and not seen[tool.Name] then
+						seen[tool.Name] = true
+						table.insert(names, tool.Name)
+					end
+				end
+			end
+		end
+		table.sort(names)
+		return names
+	end
+
+	local function eatTick()
+		if V.Snack then
+			H.EatSnack(V.Snack)
+		end
+	end
+
+	H.Tabs.Snacks = function(page, window, library)
+		local section = page:Section({
+			Name = H.T("sec_snacks"),
+			Description = H.T("sec_snacks_d"),
+			Icon = "cookie",
+			Side = 1,
+		})
+		local list = section:Listbox({
+			Name = H.T("snack_list"),
+			Flag = "Snacks_List",
+			Items = snackNames(),
+			Size = 150,
+			Callback = function(value)
+				V.Snack = value
+			end,
+		})
+		section:Button({
+			Name = H.T("refresh"),
+			Icon = "refresh-cw",
+			Callback = function()
+				list:Refresh(snackNames())
+			end,
+		})
+		section:Button({
+			Name = H.T("eat_once"),
+			Icon = "apple",
+			Callback = function()
+				if not V.Snack then
+					H.Notify(H.T("tab_snacks"), H.T("n_no_snack"), "alert-circle")
+					return
+				end
+				H.EatSnack(V.Snack)
+			end,
+		})
+
+		local auto = page:Section({
+			Name = H.T("auto_eat"),
+			Description = H.T("sec_snacks_d"),
+			Icon = "clock",
+			Side = 2,
+		})
+		auto:Slider({
+			Name = H.T("eat_delay"),
+			Flag = "Snacks_Delay",
+			Min = 1,
+			Max = 60,
+			Default = 5,
+			Decimals = 1,
+			Suffix = "s",
+			Callback = function(value)
+				V.EatDelay = value
+				if V.AutoEat then
+					H.Run("AutoEat", value, eatTick)
+				end
+			end,
+		})
+		auto:Toggle({
+			Name = H.T("auto_eat"),
+			Flag = "Snacks_AutoEat",
+			Default = false,
+			Callback = function(on)
+				V.AutoEat = on
+				if on then
+					H.Run("AutoEat", V.EatDelay or 5, eatTick)
+				else
+					H.Stop("AutoEat")
+				end
+			end,
+		})
+	end
+end
+
+do
+	local function crystalNames()
+		local folder = RS:FindFirstChild("cPetShopFolder")
+		local names = {}
+		if folder then
+			for _, item in ipairs(folder:GetChildren()) do
+				table.insert(names, item.Name)
+			end
+		end
+		table.sort(names)
+		return names
+	end
+
+	local function buyTick()
+		local folder = RS:FindFirstChild("cPetShopFolder")
+		local remote = RS:FindFirstChild("cPetShopRemote")
+		local item = folder and V.Crystal and folder:FindFirstChild(V.Crystal)
+		if remote and item then
+			remote:InvokeServer(item)
+		end
+	end
+
+	H.Tabs.Crystals = function(page, window, library)
+		local section = page:Section({
+			Name = H.T("sec_crystals"),
+			Description = H.T("sec_crystals_d"),
+			Icon = "hexagon",
+			Side = 1,
+		})
+		local names = crystalNames()
+		if #names == 0 then
+			H.Notify(H.T("tab_crystals"), H.T("n_no_crystals"), "alert-circle")
+		end
+		local list = section:Listbox({
+			Name = H.T("crystal_list"),
+			Flag = "Crystals_List",
+			Items = names,
+			Size = 160,
+			Callback = function(value)
+				V.Crystal = value
+			end,
+		})
+		section:Button({
+			Name = H.T("refresh"),
+			Icon = "refresh-cw",
+			Callback = function()
+				list:Refresh(crystalNames())
+			end,
+		})
+
+		local auto = page:Section({
+			Name = H.T("auto_buy"),
+			Description = H.T("sec_crystals_d"),
+			Icon = "coins",
+			Side = 2,
+		})
+		auto:Slider({
+			Name = H.T("buy_delay"),
+			Flag = "Crystals_Delay",
+			Min = 0.1,
+			Max = 5,
+			Default = 0.5,
+			Decimals = 0.1,
+			Suffix = "s",
+			Callback = function(value)
+				V.BuyDelay = value
+				if V.AutoBuy then
+					H.Run("AutoBuy", value, buyTick)
+				end
+			end,
+		})
+		auto:Toggle({
+			Name = H.T("auto_buy"),
+			Flag = "Crystals_AutoBuy",
+			Default = false,
+			Callback = function(on)
+				V.AutoBuy = on
+				if on then
+					H.Run("AutoBuy", V.BuyDelay or 0.5, buyTick)
+				else
+					H.Stop("AutoBuy")
+				end
+			end,
+		})
+	end
+end
+
+do
+	local function snapshot()
+		local values = {}
+		for _, stat in ipairs(D.StatNames) do
+			values[stat] = H.Stat(stat)
+		end
+		return values
+	end
+
+	local function resetSession()
+		St.DataStart = os.time()
+		St.DataBase = snapshot()
+		St.DataHour = {}
+		St.DataDay = {}
+	end
+
+	local function duration(seconds)
+		return string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+	end
+
+	local function build()
+		local elapsed = os.time() - St.DataStart
+		local lines = { H.T("time_label") .. ": " .. duration(elapsed) }
+		for _, stat in ipairs(D.StatNames) do
+			local current = H.Stat(stat)
+			local gain = current - St.DataBase[stat]
+			if elapsed <= 3600 then
+				St.DataHour[stat] = gain
+			end
+			if elapsed <= 86400 then
+				St.DataDay[stat] = gain
+			end
+			table.insert(lines, "")
+			table.insert(lines, "<b>" .. stat .. "</b>")
+			table.insert(lines, H.T("session") .. ": " .. H.Full(gain))
+			table.insert(lines, H.T("total") .. ": " .. H.Full(current))
+			table.insert(lines, H.T("one_hour") .. ": " .. H.Full(St.DataHour[stat] or 0))
+			table.insert(lines, H.T("one_day") .. ": " .. H.Full(St.DataDay[stat] or 0))
+		end
+		return table.concat(lines, "\n")
+	end
+
+	H.Tabs.Data = function(page, window, library)
+		resetSession()
+		local section = page:Section({
+			Name = H.T("sec_data"),
+			Description = H.T("sec_data_d"),
+			Icon = "database",
+			Side = 1,
+		})
+		local paragraph = section:Paragraph({
+			Title = H.T("data_title"),
+			Text = "...",
+			Icon = "clock",
+		})
+		H.Tick("DataTick", 1, function()
+			paragraph:SetText(build())
+		end)
+		section:Button({
+			Name = H.T("reset_session"),
+			Icon = "refresh-cw",
+			Callback = function()
+				resetSession()
+				H.Notify(H.T("tab_data"), H.T("n_reset"), "check")
+			end,
+		})
+		section:Button({
+			Name = H.T("copy_summary"),
+			Icon = "copy",
+			Callback = function()
+				local plain = string.gsub(build(), "<[^>]+>", "")
+				if setclipboard then
+					setclipboard(plain)
+				end
+				H.Notify(H.T("tab_data"), H.T("n_copied"), "copy")
+			end,
+		})
+	end
+end
+
+do
+	local function liveText()
+		local lines = {}
+		for _, stat in ipairs(D.StatNames) do
+			local rate = H.Rate(stat)
+			table.insert(lines, "<b>" .. stat .. "</b>: " .. H.Full(H.Stat(stat)))
+			if rate > 0 then
+				table.insert(lines, "   " .. H.Full(rate) .. " " .. H.T("per_min"))
+			end
+		end
+		return table.concat(lines, "\n")
+	end
+
+	local function spyText()
+		local name = V.SpyTarget
+		local target = name and Players:FindFirstChild(name)
+		if not target then
+			return H.T("spy_none")
+		end
+		local lines = {}
+		for _, stat in ipairs(D.StatNames) do
+			table.insert(lines, "<b>" .. stat .. "</b>: " .. H.Full(H.StatOf(target, stat)))
+		end
+		return table.concat(lines, "\n")
+	end
+
+	H.Tabs.Stats = function(page, window, library)
+		local live = page:Section({
+			Name = H.T("sec_live"),
+			Description = H.T("sec_live_d"),
+			Icon = "activity",
+			Side = 1,
+		})
+		local liveParagraph = live:Paragraph({
+			Title = H.T("live_title"),
+			Text = "...",
+			Icon = "user",
+		})
+
+		local spy = page:Section({
+			Name = H.T("sec_spy"),
+			Description = H.T("sec_spy_d"),
+			Icon = "eye",
+			Side = 2,
+		})
+		local list = spy:Listbox({
+			Name = H.T("spy_player"),
+			Flag = "Stats_SpyList",
+			Items = {},
+			Size = 150,
+			Callback = function(value)
+				V.SpyTarget = value
+			end,
+		})
+		H.BindPlayerList(list, "SpyPlayers")
+		local spyParagraph = spy:Paragraph({
+			Title = H.T("spy_player"),
+			Text = H.T("spy_none"),
+			Icon = "users",
+		})
+
+		H.Tick("StatsTick", 1, function()
+			liveParagraph:SetText(liveText())
+			spyParagraph:SetText(spyText())
+		end)
+	end
+end
+
+do
+	local function friendOf(player)
+		St.Friends = St.Friends or {}
+		local cached = St.Friends[player.UserId]
+		if cached == nil then
+			local ok, result = pcall(function()
+				return LP:IsFriendsWith(player.UserId)
+			end)
+			cached = ok and result or false
+			St.Friends[player.UserId] = cached
+		end
+		return cached
+	end
+
+	local function strike(target)
+		local char = LP.Character
+		local root = H.Root()
+		local hum = H.Hum()
+		local tchar = target.Character
+		local thum = tchar and tchar:FindFirstChildOfClass("Humanoid")
+		local troot = tchar and tchar:FindFirstChild("HumanoidRootPart")
+		if not (char and root and hum and thum and troot) or thum.Health <= 0 or hum.Health <= 0 then
+			return
+		end
+		if (root.Position - troot.Position).Magnitude > (V.KillRange or 20) then
+			return
+		end
+		if not char:FindFirstChild("Punch") then
+			local punch = LP.Backpack:FindFirstChild("Punch")
+			if punch then
+				hum:EquipTool(punch)
+			end
+		end
+		local remote = H.Remote("muscleEvent")
+		if remote then
+			remote:FireServer("punch", "rightHand")
+			remote:FireServer("punch", "leftHand")
+		end
+		local hand = char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm")
+		if hand and firetouchinterest then
+			firetouchinterest(troot, hand, 0)
+			firetouchinterest(troot, hand, 1)
+		end
+	end
+
+	local function killTick()
+		local targets = {}
+		if V.KillAll then
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player ~= LP then
+					table.insert(targets, player)
+				end
+			end
+		else
+			for _, name in ipairs(V.KillTargets or {}) do
+				local player = Players:FindFirstChild(name)
+				if player then
+					table.insert(targets, player)
+				end
+			end
+		end
+		for _, player in ipairs(targets) do
+			if not (V.IgnoreFriends and friendOf(player)) then
+				strike(player)
+			end
+		end
+	end
+
+	H.Tabs.Killer = function(page, window, library)
+		local targets = page:Section({
+			Name = H.T("sec_kill"),
+			Description = H.T("sec_kill_d"),
+			Icon = "skull",
+			Side = 1,
+		})
+		local list = targets:Listbox({
+			Name = H.T("kill_targets"),
+			Flag = "Killer_Targets",
+			Items = {},
+			Multi = true,
+			Size = 150,
+			Callback = function(value)
+				V.KillTargets = value
+			end,
+		})
+		H.BindPlayerList(list, "KillPlayers")
+
+		local options = page:Section({
+			Name = H.T("sec_kill"),
+			Description = H.T("sec_kill_d"),
+			Icon = "target",
+			Side = 2,
+		})
+		options:Slider({
+			Name = H.T("kill_range"),
+			Flag = "Killer_Range",
+			Min = 5,
+			Max = 60,
+			Default = 20,
+			Decimals = 1,
+			Suffix = " st",
+			Callback = function(value)
+				V.KillRange = value
+			end,
+		})
+		options:Toggle({
+			Name = H.T("ignore_friends"),
+			Flag = "Killer_IgnoreFriends",
+			Default = true,
+			Callback = function(on)
+				V.IgnoreFriends = on
+			end,
+		})
+		options:Toggle({
+			Name = H.T("kill_selected"),
+			Flag = "Killer_Selected",
+			Default = false,
+			Callback = function(on)
+				V.KillAll = false
+				V.KillLoop = on
+				if on then
+					H.Run("KillLoop", 0, killTick)
+				else
+					H.Stop("KillLoop")
+				end
+			end,
+		})
+		options:Toggle({
+			Name = H.T("kill_all"),
+			Flag = "Killer_All",
+			Default = false,
+			Callback = function(on)
+				V.KillAll = on
+				V.KillLoop = on
+				if on then
+					H.Run("KillLoop", 0, killTick)
+				else
+					H.Stop("KillLoop")
+				end
+			end,
+		})
+	end
+end
+
+do
+	local function loadSpots()
+		local raw = H.ReadFile("Spots.json")
+		local spots = {}
+		if raw then
+			local ok, data = pcall(function()
+				return S.HttpService:JSONDecode(raw)
+			end)
+			if ok and type(data) == "table" then
+				spots = data
+			end
+		end
+		return spots
+	end
+
+	local function saveSpots(spots)
+		H.WriteFile("Spots.json", S.HttpService:JSONEncode(spots))
+	end
+
+	local function spotNames(spots)
+		local names = {}
+		for name in pairs(spots) do
+			table.insert(names, name)
+		end
+		table.sort(names)
+		return names
+	end
+
+	H.Tabs.Teleport = function(page, window, library)
+		local players = page:Section({
+			Name = H.T("sec_tp_players"),
+			Description = H.T("sec_tp_players_d"),
+			Icon = "users",
+			Side = 1,
+		})
+		local playerList = players:Listbox({
+			Name = H.T("tp_player_list"),
+			Flag = "Teleport_Players",
+			Items = {},
+			Size = 150,
+			Callback = function(value)
+				V.TpPlayer = value
+			end,
+		})
+		H.BindPlayerList(playerList, "TpPlayers")
+		players:Button({
+			Name = H.T("tp_to_player"),
+			Icon = "navigation",
+			Callback = function()
+				local target = V.TpPlayer and Players:FindFirstChild(V.TpPlayer)
+				local troot = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+				local root = H.Root()
+				if not troot or not root then
+					H.Notify(H.T("tab_teleport"), H.T("n_select_first"), "alert-circle")
+					return
+				end
+				root.CFrame = troot.CFrame * CFrame.new(0, 0, 3)
+			end,
+		})
+
+		local spotsSection = page:Section({
+			Name = H.T("sec_spots"),
+			Description = H.T("sec_spots_d"),
+			Icon = "map-pin",
+			Side = 2,
+		})
+		St.Spots = loadSpots()
+		local nameBox = spotsSection:Textbox({
+			Name = H.T("spot_name"),
+			Flag = "Teleport_SpotName",
+			Placeholder = H.T("spot_ph"),
+		})
+		local spotList = spotsSection:Listbox({
+			Name = H.T("spot_list"),
+			Flag = "Teleport_SpotList",
+			Items = spotNames(St.Spots),
+			Size = 130,
+			Callback = function(value)
+				V.Spot = value
+			end,
+		})
+		spotsSection:Button({
+			Name = H.T("save_spot"),
+			Icon = "save",
+			Callback = function()
+				local name = nameBox:Get()
+				local root = H.Root()
+				if name == "" then
+					H.Notify(H.T("tab_teleport"), H.T("n_name_needed"), "alert-circle")
+					return
+				end
+				if not root then
+					H.Notify(H.T("tab_teleport"), H.T("n_no_root"), "alert-circle")
+					return
+				end
+				local position = root.Position
+				St.Spots[name] = { position.X, position.Y, position.Z }
+				saveSpots(St.Spots)
+				spotList:Refresh(spotNames(St.Spots))
+				H.Notify(H.T("tab_teleport"), H.T("n_spot_saved"), "check")
+			end,
+		})
+		spotsSection:Button({
+			Name = H.T("tp_spot"),
+			Icon = "navigation",
+			Callback = function()
+				local spot = V.Spot and St.Spots[V.Spot]
+				local root = H.Root()
+				if not spot or not root then
+					H.Notify(H.T("tab_teleport"), H.T("n_select_first"), "alert-circle")
+					return
+				end
+				root.CFrame = CFrame.new(spot[1], spot[2], spot[3])
+			end,
+		})
+		spotsSection:Button({
+			Name = H.T("delete_spot"),
+			Icon = "trash-2",
+			Callback = function()
+				if not V.Spot or not St.Spots[V.Spot] then
+					H.Notify(H.T("tab_teleport"), H.T("n_select_first"), "alert-circle")
+					return
+				end
+				St.Spots[V.Spot] = nil
+				V.Spot = nil
+				saveSpots(St.Spots)
+				spotList:Refresh(spotNames(St.Spots))
+				H.Notify(H.T("tab_teleport"), H.T("n_spot_deleted"), "check")
+			end,
+		})
+		spotsSection:Button({
+			Name = H.T("copy_pos"),
+			Icon = "copy",
+			Callback = function()
+				local root = H.Root()
+				if not root then
+					H.Notify(H.T("tab_teleport"), H.T("n_no_root"), "alert-circle")
+					return
+				end
+				local position = root.Position
+				if setclipboard then
+					setclipboard(string.format("%.1f, %.1f, %.1f", position.X, position.Y, position.Z))
+				end
+				H.Notify(H.T("tab_teleport"), H.T("n_copied"), "copy")
+			end,
+		})
+	end
+end
+
+do
+	local function languageCode(value)
+		if value == "English" then
+			return "en"
+		end
+		if value == "Español" then
+			return "es"
+		end
+		return "auto"
+	end
+
+	local function languageDefault()
+		local saved = H.ReadFile("Language.txt")
+		if saved then
+			saved = string.gsub(saved, "%s", "")
+		end
+		if saved == "en" then
+			return "English"
+		end
+		if saved == "es" then
+			return "Español"
+		end
+		return H.T("lang_auto")
+	end
+
+	H.Tabs.Settings = function(page, window, library)
+		local language = page:Section({
+			Name = H.T("sec_language"),
+			Description = H.T("sec_language_d"),
+			Icon = "globe",
+			Side = 1,
+		})
+		language:Dropdown({
+			Name = H.T("language"),
+			Flag = "Settings_Language",
+			Items = { H.T("lang_auto"), "English", "Español" },
+			Default = languageDefault(),
+			Size = 140,
+			Callback = function(value)
+				if not St.Ready then
+					return
+				end
+				H.WriteFile("Language.txt", languageCode(value))
+				if H.Detect() ~= MH.Lang then
+					task.defer(function()
+						task.wait(0.15)
+						H.Launch()
+					end)
+				end
+			end,
+		})
+
+		local general = page:Section({
+			Name = H.T("sec_general"),
+			Description = H.T("sec_general_d"),
+			Icon = "bell",
+			Side = 1,
+		})
+		general:Toggle({
+			Name = H.T("notifications"),
+			Flag = "Settings_Notifications",
+			Default = true,
+			Callback = function(on)
+				V.NotifyOff = not on
+			end,
+		})
+
+		local configs = page:Section({
+			Name = H.T("sec_configs"),
+			Description = H.T("sec_configs_d"),
+			Icon = "save",
+			Side = 2,
+		})
+		R.CfgName = configs:Textbox({
+			Name = H.T("config_name"),
+			Flag = "Cfg_Name",
+			Placeholder = H.T("config_ph"),
+		})
+		local list = configs:Listbox({
+			Name = H.T("saved_configs"),
+			Flag = "Cfg_List",
+			Items = {},
+			Size = 120,
+			Callback = function(value)
+				if value and R.CfgName then
+					R.CfgName:Set((string.gsub(value, "%.json$", "")))
+				end
+			end,
+		})
+		window.ConfigsList = list
+
+		local function configPath()
+			local name = R.CfgName:Get()
+			if name == "" then
+				return nil
+			end
+			return library.Folders.Configs .. "/" .. name .. ".json"
+		end
+
+		configs:Button({
+			Name = H.T("save_config"),
+			Icon = "save",
+			Callback = function()
+				local path = configPath()
+				if not path then
+					H.Notify(H.T("tab_settings"), H.T("n_name_needed"), "alert-circle")
+					return
+				end
+				writefile(path, library:GetConfig())
+				window:RefreshConfigsList(list)
+				H.Notify(H.T("tab_settings"), H.T("n_cfg_saved"), "check")
+			end,
+		})
+		configs:Button({
+			Name = H.T("load_config"),
+			Icon = "download",
+			Callback = function()
+				local path = configPath()
+				if path and isfile(path) then
+					library:LoadConfig(readfile(path))
+					H.Notify(H.T("tab_settings"), H.T("n_cfg_loaded"), "check")
+				else
+					H.Notify(H.T("tab_settings"), H.T("n_cfg_missing"), "alert-circle")
+				end
+			end,
+		})
+		configs:Button({
+			Name = H.T("delete_config"),
+			Icon = "trash-2",
+			Callback = function()
+				local path = configPath()
+				if path and isfile(path) then
+					delfile(path)
+				end
+				window:RefreshConfigsList(list)
+			end,
+		})
+		configs:Button({
+			Name = H.T("refresh"),
+			Icon = "refresh-cw",
+			Callback = function()
+				window:RefreshConfigsList(list)
+			end,
+		})
+		configs:Button({
+			Name = H.T("autoload"),
+			Icon = "play",
+			Callback = function()
+				local name = R.CfgName:Get()
+				if name == "" then
+					H.Notify(H.T("tab_settings"), H.T("n_name_needed"), "alert-circle")
+					return
+				end
+				writefile(library.Folders.Configs .. "/autoload.txt", name .. ".json")
+				H.Notify(H.T("tab_settings"), H.T("n_autoload"), "check")
+			end,
+		})
+		configs:Divider({ Title = H.T("danger_zone") })
+		configs:Button({
+			Name = H.T("unload_ui"),
+			Icon = "power",
+			Callback = function()
+				H.Reset()
+				library:Unload()
+			end,
+		})
+		window:RefreshConfigsList(list)
+	end
+end
+
+H.Launch = function()
+	H.Reset()
+	MH.Lang = H.Detect()
+	local UI = H.LoadUI()
+	V.Sampler = true
+	H.Run("Sampler", 1, H.Sample)
+
+	R.App = UI.Mount({
 		Name = "Mystery Hub",
-		Invite = "https://discord.gg/D7rAgGshrB",
-		CardImage = "https://raw.githubusercontent.com/Young0xHUB/isabella/main/mystery.png",
-		SecondName = "Young0x Hub",
-		SecondInvite = "https://discord.gg/young0xhub",
-		SecondImage = "https://raw.githubusercontent.com/Young0xHUB/isabella/main/Screenshot_365.png",
-	},
-})
+		Home = H.T("home"),
+		Overview = H.T("home_overview"),
+		Welcome = H.T("welcome"),
+		Accent = "A33DD6",
+		Search = true,
+		Compact = false,
+		FastPageSwitch = true,
+		SessionBar = true,
+		Snow = true,
+		KeybindList = true,
+		OpenKey = "LeftControl",
+		Folder = D.Folder,
+		MobileScale = 1.12,
 
-Notify("Mystery Hub", "UI cargada correctamente", "check")
+		Folders = {
+			{ Name = H.T("folder_farming"), Open = true, Tabs = {
+				{ Name = H.T("tab_farm"), Icon = "flame", SubTitle = H.T("farm_d"), Build = H.Tabs.Farm },
+				{ Name = H.T("tab_packs"), Icon = "package", SubTitle = H.T("packs_d"), Build = H.Tabs.Packs },
+			} },
+			{ Name = H.T("folder_misc"), Open = true, Tabs = {
+				{ Name = H.T("tab_extras"), Icon = "wand-sparkles", SubTitle = H.T("extras_d"), Build = H.Tabs.Extras },
+				{ Name = H.T("tab_snacks"), Icon = "cookie", SubTitle = H.T("snacks_d"), Build = H.Tabs.Snacks },
+				{ Name = H.T("tab_crystals"), Icon = "hexagon", SubTitle = H.T("crystals_d"), Build = H.Tabs.Crystals },
+				{ Name = H.T("tab_data"), Icon = "database", SubTitle = H.T("data_d"), Build = H.Tabs.Data },
+			} },
+			{ Name = H.T("folder_player"), Open = true, Tabs = {
+				{ Name = H.T("tab_stats"), Icon = "activity", SubTitle = H.T("stats_d"), Build = H.Tabs.Stats },
+				{ Name = H.T("tab_killer"), Icon = "skull", SubTitle = H.T("killer_d"), Build = H.Tabs.Killer },
+				{ Name = H.T("tab_teleport"), Icon = "navigation", SubTitle = H.T("teleport_d"), Build = H.Tabs.Teleport },
+			} },
+			{ Name = H.T("folder_library"), Open = false, Tabs = {
+				{ Name = H.T("tab_settings"), Icon = "sliders-horizontal", SubTitle = H.T("settings_d"), Build = H.Tabs.Settings },
+			} },
+		},
+
+		Discord = {
+			Name = "Mystery Hub",
+			Invite = "https://discord.gg/D7rAgGshrB",
+			CardImage = "https://raw.githubusercontent.com/Young0xHUB/isabella/main/mystery.png",
+			SecondName = "Young0x Hub",
+			SecondInvite = "https://discord.gg/young0xhub",
+			SecondImage = "https://raw.githubusercontent.com/Young0xHUB/isabella/main/Screenshot_365.png",
+		},
+	})
+
+	St.Ready = true
+	H.Notify(H.T("loaded"), H.T("loaded_d"), "check")
+
+	task.delay(1, function()
+		if MH.Gen and R.App and R.App.Library then
+			pcall(function()
+				R.App.Library:LoadAutoloadConfig()
+			end)
+		end
+	end)
+
+	C.CharAdded = LP.CharacterAdded:Connect(function()
+		task.wait(1)
+		if V.LockPos then
+			local root = H.Root()
+			if root then
+				St.LockCF = root.CFrame
+			end
+		end
+	end)
+end
+
+H.Launch()
