@@ -15,6 +15,7 @@ MH.Toggles = {}
 local V, C, R, St = MH.V, MH.C, MH.R, MH.St
 
 local LocalizationService = game:GetService("LocalizationService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 local VirtualUser = game:GetService("VirtualUser")
 local RunService = game:GetService("RunService")
@@ -94,6 +95,24 @@ local Strings = {
 		farm_won_title = "Brawls won",
         farm_played_title = "Current brawls",
         farm_status_title = "Status",
+
+		sec_autorock = "Auto Rock",
+		sec_autorock_desc = "Farm rocks automatically",
+		sec_durability = "Durability",
+		sec_durability_desc = "Your durability progress",
+		farm_timer = "Timer",
+		farm_reset_timer = "Reset timer",
+		farm_reset_timer_desc = "Resets the timer and the durability gained",
+		farm_select_rock = "Select rock",
+		farm_autorock = "Auto rock",
+		farm_autorock_desc = "Punches the selected rock automatically",
+		farm_dur_gained = "Durability gained",
+		farm_dur_current = "Current durability",
+		farm_no_touch = "Your executor doesn't support firetouchinterest.",
+		farm_warn_no_rock = "Select a rock first.",
+		farm_warn_low_dur = "Not enough durability for %s.",
+		farm_warn_no_hands = "Hands not found.",
+		farm_warn_no_part = "Rock not found: %s",
 
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
@@ -201,6 +220,24 @@ local Strings = {
 		farm_won_title = "Brawls ganados",
         farm_played_title = "Brawls actuales",
         farm_status_title = "Estado",
+
+		sec_autorock = "Auto Rock",
+		sec_autorock_desc = "Farmea rocas automáticamente",
+		sec_durability = "Durabilidad",
+		sec_durability_desc = "Tu progreso de durabilidad",
+		farm_timer = "Temporizador",
+		farm_reset_timer = "Reiniciar temporizador",
+		farm_reset_timer_desc = "Reinicia el temporizador y la durabilidad ganada",
+		farm_select_rock = "Seleccionar roca",
+		farm_autorock = "Auto rock",
+		farm_autorock_desc = "Golpea la roca seleccionada automáticamente",
+		farm_dur_gained = "Durabilidad ganada",
+		farm_dur_current = "Durabilidad actual",
+		farm_no_touch = "Tu executor no soporta firetouchinterest.",
+		farm_warn_no_rock = "Selecciona una roca primero.",
+		farm_warn_low_dur = "No tienes suficiente durabilidad para %s.",
+		farm_warn_no_hands = "No se encontraron las manos.",
+		farm_warn_no_part = "No se encontró la roca: %s",
 
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
@@ -382,8 +419,6 @@ end
 local Tabs = {}
 
 do
-	local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 	local BRAWL_JOIN_DELAY = 0.75
 	local BRAWL_ATTACK_TIMEOUT = 8
 	local BRAWL_VIBRATION = 0.6
@@ -573,6 +608,219 @@ do
 		return nil
 	end
 
+	local ROCK_RESCAN_INTERVAL = 5
+	local ROCK_WARN_INTERVAL = 5
+	local ROCK_APPROACH_DISTANCE = 15
+	local ROCK_TELEPORT_CLOSE = false
+
+	local ROCKS = {
+		{ name = "Starter Island Rock", durability = 100 },
+		{ name = "Legend Beach Rock", durability = 5000 },
+		{ name = "Frost Gym Rock", durability = 150000 },
+		{ name = "Mythical Gym Rock", durability = 400000 },
+		{ name = "Eternal Gym Rock", durability = 750000 },
+		{ name = "Legend Gym Rock", durability = 1000000 },
+		{ name = "Muscle King Gym Rock", durability = 5000000 },
+		{ name = "Ancient Jungle Rock", durability = 10000000, exact = true },
+		{ name = "Glacial Rock", durability = 10000000, exact = true },
+		{ name = "Industrial Rock", durability = 25000000 },
+	}
+
+	local selectedRock = ""
+	local autoRock = false
+	local rockTime = 0
+	local rockSession = 0
+	local rockParts = {}
+	local scannedRock = nil
+	local lastRockScan = 0
+	local lastRockWarn = 0
+	local rockCache = { character = nil, hands = {}, durability = nil }
+
+	local function formatTime(s)
+		s = math.floor(s)
+		return string.format("%02d:%02d:%02d", math.floor(s / 3600), math.floor(s % 3600 / 60), s % 60)
+	end
+
+	local function rockNames()
+		local out = {}
+		for _, rock in ipairs(ROCKS) do
+			table.insert(out, rock.name)
+		end
+		return out
+	end
+
+	local function getMuscleEvent()
+		local events = ReplicatedStorage:FindFirstChild("rEvents")
+		return events and events:FindFirstChild("muscleEvent")
+	end
+
+	local function fireMuscle(action, hand)
+		local event = getMuscleEvent()
+		if not event then
+			return
+		end
+		if hand then
+			pcall(event.FireServer, event, action, hand)
+		else
+			pcall(event.FireServer, event, action)
+		end
+	end
+
+	local function safeTouch(rockPart, hand)
+		if not firetouchinterest then
+			return
+		end
+		pcall(firetouchinterest, hand, rockPart, 0)
+		pcall(firetouchinterest, hand, rockPart, 1)
+	end
+
+	local function getRockDurability(name)
+		for _, rock in ipairs(ROCKS) do
+			if rock.name == name then
+				return rock.durability, rock
+			end
+		end
+		return nil
+	end
+
+	local function rockWarn(message)
+		local now = os.clock()
+		if now - lastRockWarn >= ROCK_WARN_INTERVAL then
+			lastRockWarn = now
+			warn("[Mystery][Rock] " .. message)
+		end
+	end
+
+	local function getHands(character)
+		local hands = {}
+		for _, name in ipairs({ "RightHand", "LeftHand", "Right Arm", "Left Arm" }) do
+			local part = character:FindFirstChild(name)
+			if part and part:IsA("BasePart") then
+				table.insert(hands, part)
+			end
+		end
+		return hands
+	end
+
+	local function getRockContext(character)
+		local hands = rockCache.hands
+		if rockCache.character ~= character or #hands == 0 or not hands[1].Parent then
+			hands = getHands(character)
+			rockCache.character = character
+			rockCache.hands = hands
+		end
+		local durability = rockCache.durability
+		if not durability or not durability.Parent then
+			durability = LP:FindFirstChild("Durability")
+			rockCache.durability = durability
+		end
+		return hands, durability
+	end
+
+	local function toRockPart(object)
+		if object:IsA("BasePart") then
+			return object
+		end
+		local part = object:FindFirstChild("Rock")
+		if part and part:IsA("BasePart") then
+			return part
+		end
+		return object:FindFirstChildWhichIsA("BasePart", true)
+	end
+
+	local function scanRocks(durability, rockName, exact)
+		local found, seen = {}, {}
+		local machines = workspace:FindFirstChild("machinesFolder")
+		if not machines then
+			return found
+		end
+
+		local function add(object)
+			local part = object and toRockPart(object)
+			if part and not seen[part] then
+				seen[part] = true
+				table.insert(found, part)
+			end
+		end
+
+		for _, object in ipairs(machines:GetDescendants()) do
+			if object.Name == "neededDurability" and object:IsA("ValueBase") and object.Value == durability then
+				local model = object.Parent
+				if model and (not exact or model.Name == rockName) then
+					add(model)
+				end
+			end
+		end
+
+		if #found == 0 then
+			for _, object in ipairs(machines:GetDescendants()) do
+				if object.Name == rockName and (object:IsA("Model") or object:IsA("BasePart")) then
+					add(object)
+				end
+			end
+		end
+		return found
+	end
+
+	local function rockStep()
+		local character = getCharacter(LP)
+		if not character or character:GetAttribute("InBattle") == true then
+			return
+		end
+
+		local durability, rockEntry = getRockDurability(selectedRock)
+		if not durability then
+			rockWarn(L("farm_warn_no_rock"))
+			return
+		end
+
+		local hands, durabilityValue = getRockContext(character)
+		local durValue = durabilityValue and durabilityValue.Value
+		if type(durValue) ~= "number" or durValue < durability then
+			rockWarn(L("farm_warn_low_dur", selectedRock))
+			return
+		end
+		if #hands == 0 then
+			rockWarn(L("farm_warn_no_hands"))
+			return
+		end
+
+		local punch = equipPunch()
+		if punch then
+			local attackTime = punch:FindFirstChild("attackTime")
+			if attackTime then
+				attackTime.Value = 0
+			end
+			pcall(punch.Activate, punch)
+		end
+
+		fireMuscle("punch", "rightHand")
+		fireMuscle("punch", "leftHand")
+
+		local now = os.clock()
+		if scannedRock ~= selectedRock or #rockParts == 0 or now - lastRockScan >= ROCK_RESCAN_INTERVAL then
+			rockParts = scanRocks(durability, rockEntry.name, rockEntry.exact)
+			scannedRock = selectedRock
+			lastRockScan = now
+			if #rockParts == 0 then
+				rockWarn(L("farm_warn_no_part", selectedRock))
+			end
+		end
+
+		local root = character:FindFirstChild("HumanoidRootPart")
+		for _, rockPart in ipairs(rockParts) do
+			if rockPart.Parent then
+				if ROCK_TELEPORT_CLOSE and root
+					and (root.Position - rockPart.Position).Magnitude > ROCK_APPROACH_DISTANCE then
+					root.CFrame = rockPart.CFrame * CFrame.new(0, 0, 6)
+				end
+				for _, hand in ipairs(hands) do
+					safeTouch(rockPart, hand)
+				end
+			end
+		end
+	end
+
 	Tabs.Farm = function(page, window, library)
 		local sec = page:Section({
 			Name = L("sec_autofights"),
@@ -753,6 +1001,131 @@ do
 						refreshLabels()
 					end)
 				end
+			end
+		end)
+
+		local rockSec = page:Section({
+			Name = L("sec_autorock"),
+			Description = L("sec_autorock_desc"),
+			Icon = "mountain",
+			Side = 2,
+		})
+
+		rockSec:Dropdown({
+			Name = L("farm_select_rock"),
+			Flag = "Farm_SelectedRock",
+			Items = rockNames(),
+			Size = 140,
+			Callback = function(option)
+				selectedRock = type(option) == "string" and option or ""
+			end,
+		})
+
+		H.Toggle(rockSec, {
+			Name = L("farm_autorock"),
+			Description = L("farm_autorock_desc"),
+			Flag = "Farm_AutoRock",
+			Default = false,
+			Callback = function(on)
+				autoRock = on
+				rockSession = rockSession + 1
+				if not on then
+					return
+				end
+
+				if not firetouchinterest then
+					H.Notify(L("sec_autorock"), L("farm_no_touch"), "alert-circle")
+				end
+
+				local session = rockSession
+				rockParts = {}
+				scannedRock = nil
+
+				task.spawn(function()
+					while autoRock and MH.Gen == gen and rockSession == session do
+						pcall(rockStep)
+						task.wait()
+					end
+				end)
+			end,
+		})
+
+		local timerP = rockSec:Paragraph({
+			Name = L("farm_timer"),
+			Text = formatTime(0),
+			Icon = "timer",
+		})
+
+		local durSec = page:Section({
+			Name = L("sec_durability"),
+			Description = L("sec_durability_desc"),
+			Icon = "dumbbell",
+			Side = 2,
+		})
+
+		local gainedP = durSec:Paragraph({
+			Name = L("farm_dur_gained"),
+			Text = "0",
+			Icon = "trending-up",
+		})
+		local currentDurP = durSec:Paragraph({
+			Name = L("farm_dur_current"),
+			Text = "0",
+			Icon = "dumbbell",
+		})
+
+		local durGained, durLast = 0, nil
+
+		rockSec:Button({
+			Name = L("farm_reset_timer"),
+			Description = L("farm_reset_timer_desc"),
+			Icon = "rotate-ccw",
+			Callback = function()
+				rockTime = 0
+				durGained = 0
+				pcall(function()
+					timerP:SetText(formatTime(0))
+					gainedP:SetText("0")
+				end)
+			end,
+		})
+
+		task.spawn(function()
+			while MH.Gen == gen do
+				task.wait(1)
+				if autoRock then
+					rockTime = rockTime + 1
+					pcall(function()
+						timerP:SetText(formatTime(rockTime))
+					end)
+				end
+			end
+		end)
+
+		task.spawn(function()
+			local lastShownGained, lastShownCurrent = -1, -1
+			while MH.Gen == gen do
+				task.wait(0.2)
+				pcall(function()
+					local dur = LP:FindFirstChild("Durability")
+					local value = dur and tonumber(dur.Value)
+					if not value then
+						return
+					end
+					if durLast and value > durLast then
+						durGained = durGained + (value - durLast)
+					end
+					durLast = value
+
+					if value ~= lastShownCurrent then
+						lastShownCurrent = value
+						currentDurP:SetText(formatStat(value))
+					end
+					if durGained ~= lastShownGained then
+						lastShownGained = durGained
+						gainedP:SetText(formatStat(durGained))
+					end
+				end)
 			end
 		end)
 	end
