@@ -50,7 +50,6 @@ local Strings = {
 		welcome = "Thanks for running our script! It is built for Muscle Legends and includes OP options, features and tools to improve your gameplay. Enjoy everything it offers and may Mystery Hub stay your best choice.",
 		loaded = "Hub loaded",
 		loaded_d = "Language: English",
-		error = "Error",
 
 		sec_farming = "Farming",
 		sec_misc = "Miscellaneous",
@@ -86,9 +85,6 @@ local Strings = {
 		farm_autowin = "Auto win brawls",
 		farm_autowin_desc = "Teleports to enemies and punches them until the brawl ends",
 		farm_stats = "Session stats",
-		farm_won = "Brawls won: %d",
-		farm_played = "Brawls played: %d",
-		farm_status = "Status: %s",
 		farm_status_idle = "Waiting for a brawl",
 		farm_status_waiting = "Brawl starting",
 		farm_status_fighting = "Fighting",
@@ -99,7 +95,6 @@ local Strings = {
 		sec_autorock = "Auto Rock",
 		sec_autorock_desc = "Farm rocks automatically",
 		sec_durability = "Durability",
-		sec_durability_desc = "Your durability progress",
 		farm_timer = "Timer",
 		farm_reset_timer = "Reset timer",
 		farm_reset_timer_desc = "Resets the timer and the durability gained",
@@ -175,7 +170,6 @@ local Strings = {
 		welcome = "¡Gracias por ejecutar nuestro script! Este script está diseñado para el juego Muscle Legends e incluye diferentes opciones OP, funciones y herramientas que te ayudarán a mejorar tu experiencia de juego. Esperamos que disfrutes de todas sus características y que Mystery Hub siga siendo tu mejor opción.",
 		loaded = "Hub cargado",
 		loaded_d = "Idioma: Español",
-		error = "Error",
 
 		sec_farming = "Farmeo",
 		sec_misc = "Misceláneo",
@@ -211,9 +205,6 @@ local Strings = {
 		farm_autowin = "Auto ganar brawls",
 		farm_autowin_desc = "Se teletransporta a los enemigos y los golpea hasta que termine el brawl",
 		farm_stats = "Estadísticas de la sesión",
-		farm_won = "Brawls ganados: %d",
-		farm_played = "Brawls jugados: %d",
-		farm_status = "Estado: %s",
 		farm_status_idle = "Esperando un brawl",
 		farm_status_waiting = "Brawl iniciando",
 		farm_status_fighting = "Peleando",
@@ -224,7 +215,6 @@ local Strings = {
 		sec_autorock = "Auto Rock",
 		sec_autorock_desc = "Farmea rocas automáticamente",
 		sec_durability = "Durabilidad",
-		sec_durability_desc = "Tu progreso de durabilidad",
 		farm_timer = "Temporizador",
 		farm_reset_timer = "Reiniciar temporizador",
 		farm_reset_timer_desc = "Reinicia el temporizador y la durabilidad ganada",
@@ -798,12 +788,24 @@ do
 		fireMuscle("punch", "leftHand")
 
 		local now = os.clock()
-		if scannedRock ~= selectedRock or #rockParts == 0 or now - lastRockScan >= ROCK_RESCAN_INTERVAL then
+		local retry = #rockParts == 0 and 1 or ROCK_RESCAN_INTERVAL
+		if scannedRock ~= selectedRock or now - lastRockScan >= retry then
 			rockParts = scanRocks(durability, rockEntry.name, rockEntry.exact)
 			scannedRock = selectedRock
 			lastRockScan = now
+
 			if #rockParts == 0 then
-				rockWarn(L("farm_warn_no_part", selectedRock))
+				if rockEntry.pos then
+					pcall(function()
+						LP:RequestStreamAroundAsync(rockEntry.pos)
+					end)
+					local r = character:FindFirstChild("HumanoidRootPart")
+					if r then
+						r.CFrame = CFrame.new(rockEntry.pos)
+					end
+				else
+					rockWarn(L("farm_warn_no_part", selectedRock))
+				end
 			end
 		end
 
@@ -1050,31 +1052,8 @@ do
 			end,
 		})
 
-		local timerP = rockSec:Paragraph({
-			Name = L("farm_timer"),
-			Text = formatTime(0),
-			Icon = "timer",
-		})
-
-		local durSec = page:Section({
-			Name = L("sec_durability"),
-			Description = L("sec_durability_desc"),
-			Icon = "dumbbell",
-			Side = 2,
-		})
-
-		local gainedP = durSec:Paragraph({
-			Name = L("farm_dur_gained"),
-			Text = "0",
-			Icon = "trending-up",
-		})
-		local currentDurP = durSec:Paragraph({
-			Name = L("farm_dur_current"),
-			Text = "0",
-			Icon = "dumbbell",
-		})
-
 		local durGained, durLast = 0, nil
+		local timerP, gainedP, currentDurP
 
 		rockSec:Button({
 			Name = L("farm_reset_timer"),
@@ -1088,6 +1067,26 @@ do
 					gainedP:SetText("0")
 				end)
 			end,
+		})
+
+		rockSec:Divider({ Title = L("sec_durability") })
+
+		timerP = rockSec:Paragraph({
+			Name = L("farm_timer"),
+			Text = formatTime(0),
+			Icon = "activity",
+		})
+
+		gainedP = rockSec:Paragraph({
+			Name = L("farm_dur_gained"),
+			Text = "0",
+			Icon = "trophy",
+		})
+
+		currentDurP = rockSec:Paragraph({
+			Name = L("farm_dur_current"),
+			Text = "0",
+			Icon = "database",
 		})
 
 		task.spawn(function()
