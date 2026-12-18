@@ -1,163 +1,210 @@
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UIS = game:GetService("UserInputService")
-local lp = Players.LocalPlayer
+local RS = game:GetService("ReplicatedStorage")
+local LP = Players.LocalPlayer
 
-local function getParent()
-    local ok, r = pcall(function() return gethui() end)
-    if ok and r then return r end
-    ok, r = pcall(function() return game:GetService("CoreGui") end)
-    if ok and r then return r end
-    return lp:WaitForChild("PlayerGui")
+local KEYS = { "brawl", "win", "kill", "fight", "battle", "stat", "data", "score", "streak" }
+local SKIP = { Backpack = true, PlayerGui = true, PlayerScripts = true, StarterGear = true }
+
+if getgenv().BrawlScanStop then
+	pcall(getgenv().BrawlScanStop)
 end
 
-local parent = getParent()
-local NAME = "MiniCoordsUI"
-if parent:FindFirstChild(NAME) then parent[NAME]:Destroy() end
+local out, conns = {}, {}
 
-local FULL_H, MIN_H = 130, 28
-
-local gui = Instance.new("ScreenGui")
-gui.Name = NAME
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = parent
-
-local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 210, 0, FULL_H)
-main.Position = UDim2.new(0.5, -105, 0.3, 0)
-main.BackgroundColor3 = Color3.fromRGB(35, 10, 60)
-main.BorderSizePixel = 0
-main.ClipsDescendants = true
-main.Parent = gui
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
-
-local stroke = Instance.new("UIStroke", main)
-stroke.Color = Color3.fromRGB(120, 50, 200)
-stroke.Thickness = 1.5
-
-local bar = Instance.new("Frame")
-bar.Size = UDim2.new(1, 0, 0, MIN_H)
-bar.BackgroundColor3 = Color3.fromRGB(25, 5, 45)
-bar.BorderSizePixel = 0
-bar.Parent = main
-
-local title = Instance.new("TextLabel")
-title.BackgroundTransparency = 1
-title.Position = UDim2.new(0, 10, 0, 0)
-title.Size = UDim2.new(1, -70, 1, 0)
-title.Text = "Mis Coordenadas"
-title.TextColor3 = Color3.fromRGB(220, 190, 255)
-title.Font = Enum.Font.GothamBold
-title.TextSize = 13
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = bar
-
-local function makeBtn(text, xOffset, color)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(0, 22, 0, 20)
-    b.Position = UDim2.new(1, xOffset, 0, 4)
-    b.BackgroundColor3 = color
-    b.Text = text
-    b.TextColor3 = Color3.new(1, 1, 1)
-    b.Font = Enum.Font.GothamBold
-    b.TextSize = 14
-    b.AutoButtonColor = true
-    b.Parent = bar
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
-    return b
+local function log(...)
+	local parts = table.pack(...)
+	for i = 1, parts.n do
+		parts[i] = tostring(parts[i])
+	end
+	local line = table.concat(parts, " ")
+	out[#out + 1] = line
+	print(line)
 end
 
-local closeBtn = makeBtn("X", -28, Color3.fromRGB(180, 40, 70))
-local minBtn = makeBtn("-", -54, Color3.fromRGB(90, 40, 150))
+local function matches(name)
+	name = string.lower(tostring(name))
+	for _, k in ipairs(KEYS) do
+		if string.find(name, k, 1, true) then
+			return true
+		end
+	end
+	return false
+end
 
-local coordLabel = Instance.new("TextLabel")
-coordLabel.BackgroundTransparency = 1
-coordLabel.Position = UDim2.new(0, 10, 0, 34)
-coordLabel.Size = UDim2.new(1, -20, 0, 56)
-coordLabel.Text = "X: 0\nY: 0\nZ: 0"
-coordLabel.TextColor3 = Color3.fromRGB(235, 220, 255)
-coordLabel.Font = Enum.Font.Code
-coordLabel.TextSize = 15
-coordLabel.TextXAlignment = Enum.TextXAlignment.Left
-coordLabel.TextYAlignment = Enum.TextYAlignment.Top
-coordLabel.Parent = main
+local function logAttrs(inst, indent)
+	for k, v in pairs(inst:GetAttributes()) do
+		log(indent .. "[attr]", k, "=", v, "(" .. typeof(v) .. ")")
+	end
+end
 
-local copyBtn = Instance.new("TextButton")
-copyBtn.Size = UDim2.new(1, -20, 0, 26)
-copyBtn.Position = UDim2.new(0, 10, 0, 94)
-copyBtn.BackgroundColor3 = Color3.fromRGB(110, 45, 190)
-copyBtn.Text = "Copiar"
-copyBtn.TextColor3 = Color3.new(1, 1, 1)
-copyBtn.Font = Enum.Font.GothamBold
-copyBtn.TextSize = 13
-copyBtn.Parent = main
-Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 6)
+local function dump(inst, depth, maxDepth)
+	local indent = string.rep("  ", depth)
+	local value = inst:IsA("ValueBase") and (" = " .. tostring(inst.Value)) or ""
+	log(indent .. inst.Name, "<" .. inst.ClassName .. ">" .. value)
+	logAttrs(inst, indent .. "  ")
+	if depth < maxDepth then
+		for _, child in ipairs(inst:GetChildren()) do
+			dump(child, depth + 1, maxDepth)
+		end
+	end
+end
 
-local lastText = ""
-local conn = RunService.RenderStepped:Connect(function()
-    local char = lp.Character
-    local hrp = char and char:FindFirstChild("HumanoidRootPart")
-    if hrp then
-        local p = hrp.Position
-        lastText = string.format("%.2f, %.2f, %.2f", p.X, p.Y, p.Z)
-        coordLabel.Text = string.format("X: %.2f\nY: %.2f\nZ: %.2f", p.X, p.Y, p.Z)
-    end
+local function connect(signal, fn)
+	local ok, c = pcall(function()
+		return signal:Connect(fn)
+	end)
+	if ok and c then
+		conns[#conns + 1] = c
+	end
+end
+
+local function watch(inst)
+	connect(inst.AttributeChanged, function(name)
+		log("[ATTR CHANGE]", inst:GetFullName(), name, "=", inst:GetAttribute(name))
+	end)
+	if inst:IsA("ValueBase") then
+		connect(inst.Changed, function(v)
+			log("[VALUE CHANGE]", inst:GetFullName(), "=", v)
+		end)
+	end
+end
+
+log("===== BRAWL SCAN =====")
+log("GameId:", game.GameId, "PlaceId:", game.PlaceId, "Player:", LP.Name)
+
+log("\n--- LocalPlayer (attributes) ---")
+logAttrs(LP, "  ")
+
+log("\n--- leaderstats ---")
+local ls = LP:FindFirstChild("leaderstats")
+if ls then
+	dump(ls, 0, 2)
+else
+	log("  (no existe leaderstats)")
+end
+
+log("\n--- Datos del jugador (carpetas/valores dentro de LocalPlayer) ---")
+for _, child in ipairs(LP:GetChildren()) do
+	if not SKIP[child.Name] and child.Name ~= "leaderstats" then
+		dump(child, 0, 3)
+	end
+end
+
+log("\n--- Nodo ReplicatedStorage.shared.state.Brawl ---")
+local node = RS
+for _, name in ipairs({ "shared", "state", "Brawl" }) do
+	node = node and node:FindFirstChild(name)
+end
+if node then
+	dump(node, 0, 3)
+else
+	log("  (no encontrado)")
+end
+
+log("\n--- ReplicatedStorage: instancias con nombre relacionado ---")
+for _, d in ipairs(RS:GetDescendants()) do
+	if matches(d.Name) then
+		local v = d:IsA("ValueBase") and (" = " .. tostring(d.Value)) or ""
+		log(d:GetFullName(), "<" .. d.ClassName .. ">" .. v)
+		logAttrs(d, "    ")
+	end
+end
+
+log("\n--- Character (attributes) ---")
+if LP.Character then
+	logAttrs(LP.Character, "  ")
+else
+	log("  (sin character)")
+end
+
+log("\n--- PlayerGui: textos relacionados ---")
+local count = 0
+for _, d in ipairs(LP.PlayerGui:GetDescendants()) do
+	if (d:IsA("TextLabel") or d:IsA("TextButton")) and (matches(d.Name) or matches(d.Text)) then
+		count += 1
+		if count <= 150 then
+			log(d:GetFullName(), "| Visible:", d.Visible, "| Text:", d.Text)
+		end
+	end
+end
+log("  total encontrados:", count)
+
+log("\n===== VIGILANCIA EN VIVO ACTIVADA =====")
+log("Juega/gana un brawl y mira que lineas [CHANGE] / [REMOTE] / [TEXT CHANGE] salen.")
+
+watch(LP)
+if ls then
+	for _, d in ipairs(ls:GetDescendants()) do
+		watch(d)
+	end
+	watch(ls)
+end
+for _, child in ipairs(LP:GetChildren()) do
+	if not SKIP[child.Name] then
+		watch(child)
+		for _, d in ipairs(child:GetDescendants()) do
+			watch(d)
+		end
+	end
+end
+if node then
+	watch(node)
+	for _, d in ipairs(node:GetDescendants()) do
+		watch(d)
+	end
+end
+if LP.Character then
+	watch(LP.Character)
+end
+connect(LP.CharacterAdded, function(char)
+	watch(char)
 end)
 
-copyBtn.MouseButton1Click:Connect(function()
-    local copy = setclipboard or toclipboard or (syn and syn.write_clipboard)
-    if copy and lastText ~= "" then
-        copy(lastText)
-        copyBtn.Text = "¡Copiado!"
-    else
-        copyBtn.Text = "No soportado"
-    end
-    task.delay(1, function()
-        if copyBtn then copyBtn.Text = "Copiar" end
-    end)
-end)
+for _, d in ipairs(RS:GetDescendants()) do
+	if matches(d.Name) then
+		if d:IsA("ValueBase") then
+			watch(d)
+		elseif d:IsA("RemoteEvent") then
+			connect(d.OnClientEvent, function(...)
+				local args = table.pack(...)
+				for i = 1, args.n do
+					args[i] = typeof(args[i]) == "table" and "{table}" or tostring(args[i])
+				end
+				log("[REMOTE]", d:GetFullName(), "|", table.concat(args, ", "))
+			end)
+		end
+	end
+end
 
-local minimized = false
-minBtn.MouseButton1Click:Connect(function()
-    minimized = not minimized
-    main.Size = UDim2.new(0, 210, 0, minimized and MIN_H or FULL_H)
-    minBtn.Text = minimized and "+" or "-"
-end)
+for _, d in ipairs(LP.PlayerGui:GetDescendants()) do
+	if (d:IsA("TextLabel") or d:IsA("TextButton")) and (matches(d.Name) or matches(d.Text)) then
+		connect(d:GetPropertyChangedSignal("Text"), function()
+			log("[TEXT CHANGE]", d:GetFullName(), "=", d.Text)
+		end)
+	end
+end
 
-closeBtn.MouseButton1Click:Connect(function()
-    conn:Disconnect()
-    gui:Destroy()
-end)
+local function save()
+	local text = table.concat(out, "\n")
+	if setclipboard then
+		pcall(setclipboard, text)
+	end
+	if writefile then
+		pcall(writefile, "brawl_scan.txt", text)
+	end
+	print("[BrawlScan] Guardado en el portapapeles y en brawl_scan.txt (" .. #out .. " lineas)")
+end
 
-local dragging, dragStart, startPos, dragInput
-bar.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = main.Position
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
-    end
-end)
+getgenv().BrawlScanSave = save
+getgenv().BrawlScanStop = function()
+	for _, c in ipairs(conns) do
+		pcall(function()
+			c:Disconnect()
+		end)
+	end
+	table.clear(conns)
+	save()
+	getgenv().BrawlScanStop = nil
+end
 
-bar.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging and input == dragInput then
-        local d = input.Position - dragStart
-        main.Position = UDim2.new(
-            startPos.X.Scale, startPos.X.Offset + d.X,
-            startPos.Y.Scale, startPos.Y.Offset + d.Y
-        )
-    end
-end)
+save()
