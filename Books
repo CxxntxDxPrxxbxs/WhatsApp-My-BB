@@ -92,7 +92,7 @@ local Strings = {
 		farm_status_waiting = "Brawl starting",
 		farm_status_fighting = "Fighting",
 		farm_won_title = "Brawls won",
-        farm_played_title = "Total brawls",
+        farm_played_title = "Current brawls",
         farm_status_title = "Status",
 
 		set_language_section = "Language",
@@ -199,7 +199,7 @@ local Strings = {
 		farm_status_waiting = "Brawl iniciando",
 		farm_status_fighting = "Peleando",
 		farm_won_title = "Brawls ganados",
-        farm_played_title = "Brawls totales",
+        farm_played_title = "Brawls actuales",
         farm_status_title = "Estado",
 
 		set_language_section = "Idioma",
@@ -388,7 +388,7 @@ do
 	local BRAWL_ATTACK_TIMEOUT = 8
 
 	local Brawl = nil
-	local Stats = { won = 0, played = 0, status = "idle" }
+	local Stats = { won = 0, played = 0, current = 0, status = "idle" }
 
 	local function getBrawl()
 		if Brawl and Brawl.Parent then
@@ -529,6 +529,32 @@ do
 		end
 	end
 
+	local function abbreviate(n)
+		n = math.floor(tonumber(n) or 0)
+		local units = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+		for _, u in ipairs(units) do
+			if n >= u[1] then
+				return tostring(math.floor(n / u[1])) .. u[2]
+			end
+		end
+		return tostring(n)
+	end
+
+	local function findBrawlStat()
+		for _, d in ipairs(LP:GetDescendants()) do
+			if d:IsA("ValueBase") and (d:IsA("IntValue") or d:IsA("NumberValue"))
+				and string.find(string.lower(d.Name), "brawl", 1, true) then
+				return function() return d.Value end
+			end
+		end
+		for k, v in pairs(LP:GetAttributes()) do
+			if type(v) == "number" and string.find(string.lower(k), "brawl", 1, true) then
+				return function() return LP:GetAttribute(k) end
+			end
+		end
+		return nil
+	end
+
 	Tabs.Farm = function(page, window, library)
 		local sec = page:Section({
 			Name = L("sec_autofights"),
@@ -576,16 +602,16 @@ do
 		})
 
 		local STATUS_COLOR = { idle = "gray", waiting = "yellow", fighting = "green" }
-		local last = { won = -1, played = -1, status = "" }
+		local last = { won = -1, current = -1, status = "" }
 
 		local function refreshLabels()
 			if last.won ~= Stats.won then
 				last.won = Stats.won
-				wonP:SetText(tostring(Stats.won))
+				wonP:SetText(abbreviate(Stats.won))
 			end
-			if last.played ~= Stats.played then
-				last.played = Stats.played
-				playedP:SetText(tostring(Stats.played))
+			if last.current ~= Stats.current then
+				last.current = Stats.current
+				playedP:SetText(abbreviate(Stats.current))
 			end
 			if last.status ~= Stats.status then
 				last.status = Stats.status
@@ -663,8 +689,21 @@ do
 
 		task.spawn(function()
 			local wasIn, lastGood = false, false
+			local getStat
 			while MH.Gen == gen do
 				task.wait(0.1)
+
+				if not getStat then
+					getStat = findBrawlStat()
+				end
+				if getStat then
+					pcall(function()
+						Stats.current = math.floor(tonumber(getStat()) or Stats.current)
+					end)
+				end
+
+				pcall(refreshLabels)
+
 				local brawl = getBrawl()
 				if brawl then
 					pcall(function()
