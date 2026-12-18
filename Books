@@ -386,6 +386,7 @@ do
 
 	local BRAWL_JOIN_DELAY = 0.75
 	local BRAWL_ATTACK_TIMEOUT = 8
+	local BRAWL_VIBRATION = 0.6
 
 	local Brawl = nil
 	local Stats = { won = 0, played = 0, current = 0, status = "idle" }
@@ -511,7 +512,10 @@ do
 
 			localRoot.AssemblyLinearVelocity = targetRoot.AssemblyLinearVelocity
 			localRoot.AssemblyAngularVelocity = Vector3.zero
-			localRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 0.35)
+			local dx = (math.random() - 0.5) * BRAWL_VIBRATION
+			local dz = (math.random() - 0.5) * BRAWL_VIBRATION
+			local rot = math.rad(math.random(-12, 12))
+			localRoot.CFrame = targetRoot.CFrame * CFrame.new(dx, 0, 0.35 + dz) * CFrame.Angles(0, rot, 0)
 
 			local now = os.clock()
 			if now >= nextAttack then
@@ -538,6 +542,20 @@ do
 			end
 		end
 		return tostring(n)
+	end
+
+	local function commas(n)
+		local s = tostring(math.floor(tonumber(n) or 0))
+		local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		return (out:gsub("^,", ""))
+	end
+
+	local function formatStat(n)
+		n = math.floor(tonumber(n) or 0)
+		if n < 1000 then
+			return tostring(n)
+		end
+		return commas(n) .. " [" .. abbreviate(n) .. "]"
 	end
 
 	local function findBrawlStat()
@@ -607,11 +625,11 @@ do
 		local function refreshLabels()
 			if last.won ~= Stats.won then
 				last.won = Stats.won
-				wonP:SetText(abbreviate(Stats.won))
+				wonP:SetText(formatStat(Stats.won))
 			end
 			if last.current ~= Stats.current then
 				last.current = Stats.current
-				playedP:SetText(abbreviate(Stats.current))
+				playedP:SetText(formatStat(Stats.current))
 			end
 			if last.status ~= Stats.status then
 				last.status = Stats.status
