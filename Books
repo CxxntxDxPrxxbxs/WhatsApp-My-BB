@@ -91,6 +91,9 @@ local Strings = {
 		farm_status_idle = "Waiting for a brawl",
 		farm_status_waiting = "Brawl starting",
 		farm_status_fighting = "Fighting",
+		farm_won_title = "Brawls won",
+        farm_played_title = "Total brawls",
+        farm_status_title = "Status",
 
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
@@ -195,6 +198,9 @@ local Strings = {
 		farm_status_idle = "Esperando un brawl",
 		farm_status_waiting = "Brawl iniciando",
 		farm_status_fighting = "Peleando",
+		farm_won_title = "Brawls ganados",
+        farm_played_title = "Brawls totales",
+        farm_status_title = "Estado",
 
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
@@ -523,31 +529,6 @@ do
 		end
 	end
 
-	local function makeLabel(section, text)
-		for _, method in ipairs({ "Label", "Paragraph", "Text" }) do
-			local ok, obj = pcall(function()
-				return section[method](section, { Name = text, Title = text, Text = text, Description = "" })
-			end)
-			if ok and obj then
-				return obj
-			end
-		end
-		return nil
-	end
-
-	local function setLabel(label, text)
-		if not label then
-			return
-		end
-		for _, method in ipairs({ "Set", "SetText", "SetName", "SetTitle" }) do
-			if type(label[method]) == "function" then
-				if pcall(label[method], label, text) then
-					return
-				end
-			end
-		end
-	end
-
 	Tabs.Farm = function(page, window, library)
 		local sec = page:Section({
 			Name = L("sec_autofights"),
@@ -578,15 +559,41 @@ do
 
 		sec:Divider({ Title = L("farm_stats") })
 
-		local wonLabel = makeLabel(sec, L("farm_won", 0))
-		local playedLabel = makeLabel(sec, L("farm_played", 0))
-		local statusLabel = makeLabel(sec, L("farm_status", L("farm_status_idle")))
+		local wonP = sec:Paragraph({
+			Name = L("farm_won_title"),
+			Text = "0",
+			Icon = "trophy",
+		})
+		local playedP = sec:Paragraph({
+			Name = L("farm_played_title"),
+			Text = "0",
+			Icon = "sword",
+		})
+		local statusP = sec:Paragraph({
+			Name = L("farm_status_title"),
+			Text = "",
+			Icon = "activity",
+		})
+
+		local STATUS_COLOR = { idle = "gray", waiting = "yellow", fighting = "green" }
+		local last = { won = -1, played = -1, status = "" }
 
 		local function refreshLabels()
-			setLabel(wonLabel, L("farm_won", Stats.won))
-			setLabel(playedLabel, L("farm_played", Stats.played))
-			setLabel(statusLabel, L("farm_status", L("farm_status_" .. Stats.status)))
+			if last.won ~= Stats.won then
+				last.won = Stats.won
+				wonP:SetText(tostring(Stats.won))
+			end
+			if last.played ~= Stats.played then
+				last.played = Stats.played
+				playedP:SetText(tostring(Stats.played))
+			end
+			if last.status ~= Stats.status then
+				last.status = Stats.status
+				statusP:SetStatus(STATUS_COLOR[Stats.status] or "gray", L("farm_status_" .. Stats.status))
+			end
 		end
+
+		refreshLabels()
 
 		local gen = MH.Gen
 
@@ -672,8 +679,6 @@ do
 							local alive = getCharacter(LP) ~= nil
 							lastGood = alive and character:GetAttribute("InBattle") == true
 							Stats.status = "fighting"
-						elseif inProgress and joined then
-							Stats.status = "waiting"
 						elseif inProgress then
 							Stats.status = "waiting"
 						else
