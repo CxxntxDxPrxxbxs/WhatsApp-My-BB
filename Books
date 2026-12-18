@@ -14,18 +14,12 @@ MH.Toggles = {}
 
 local V, C, R, St = MH.V, MH.C, MH.R, MH.St
 
-local Players = game:GetService("Players")
+local LocalizationService = game:GetService("LocalizationService")
+local TeleportService = game:GetService("TeleportService")
+local VirtualUser = game:GetService("VirtualUser")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local LocalizationService = game:GetService("LocalizationService")
-local VirtualUser = game:GetService("VirtualUser")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Stats = game:GetService("Stats")
-local Lighting = game:GetService("Lighting")
-local TeleportService = game:GetService("TeleportService")
-local HttpService = game:GetService("HttpService")
-local GuiService = game:GetService("GuiService")
-local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
 
 if not game:IsLoaded() then
 	game.Loaded:Wait()
@@ -73,133 +67,23 @@ local Strings = {
 		tab_teleport = "Teleport",
 		tab_settings = "Settings",
 
-		tab_farm_d = "Rebirth & brawls",
-		tab_packs_d = "Strength farm",
-		tab_extras_d = "Movement & utils",
-		tab_snacks_d = "Auto eat items",
+		tab_farm_d = "Automatic options",
+		tab_packs_d = "Payment options",
+		tab_extras_d = "Additional utilities",
+		tab_snacks_d = "Eating and gifting",
 		tab_crystals_d = "Auto buy shop",
 		tab_data_d = "Session gains",
 		tab_stats_d = "Live & spy",
 		tab_killer_d = "PvP tools",
-		tab_teleport_d = "Players & spots",
+		tab_teleport_d = "Arrive faster",
 		tab_settings_d = "Language & configs",
-
-        pk_sec_strength = "Fast Strength",
-		pk_sec_strength_d = "Fast reps and live tracking",
-		pk_reps_speed = "Reps per tick",
-		pk_reps_speed_d = "Recommended: 40. Higher values may cause lag",
-		pk_start = "Start Fast Reps",
-		pk_time_title = "Session",
-		pk_time = "Time",
-		pk_fastreps = "Fast Reps",
-		pk_running = "Running",
-		pk_stopped = "Stopped",
-		pk_off = "Off",
-		pk_ping = "Ping",
-		pk_str_calc = "Strength estimate",
-		pk_dur_calc = "Durability estimate",
-		pk_totals = "Totals",
-		pk_strength = "Strength",
-		pk_durability = "Durability",
-		pk_gained = "Gained",
-		pk_hour = "Hour",
-		pk_day = "Day",
-		pk_week = "Week",
-		pk_month = "Month",
-
-		pk_sec_rebirth = "Fast Rebirth",
-		pk_sec_rebirth_d = "Auto farm strength and rebirth",
-		pk_important_title = "Important",
-		pk_important = "This feature swaps your pets automatically: strength pets while training and rebirth pets while rebirthing. Make sure you own them.",
-		pk_fast_rebirths = "Fast Rebirths",
-		pk_rebirth_title = "Rebirth session",
-		pk_rebirths = "Rebirths",
-		pk_rebirths_gained = "Rebirths gained",
-		pk_status = "Status",
-		pk_active = "Active",
-		pk_inactive = "Inactive",
-		pk_rb_calc = "Rebirth estimate",
-
-        ex_farm_section = "Farm utilities",
-		ex_farm_section_d = "Lock, wheel and pets",
-		ex_lockpos = "Lock Position",
-		ex_lockpos_desc = "Freezes your character in place while farming",
-		ex_autospin = "Auto Spin Fortune Wheel",
-		ex_autospin_desc = "Spins the fortune wheel automatically",
-		ex_spin_missing = "Fortune wheel not found.",
-		ex_hidepets = "Hide Pets",
-		ex_hidepets_desc = "Hides all pets to reduce clutter",
-		ex_hidepopups = "Hide Popups",
-		ex_hidepopups_desc = "Toggles the game's popup messages",
-
-		ex_opt_section = "Optimization",
-		ex_opt_section_d = "Reduce lag and boost FPS",
-		ex_opt_note = "Each option removes a different kind of visual load. Turning them off restores everything.",
-		ex_opt_particles = "Remove Particles",
-		ex_opt_particles_desc = "Disables particles, trails, beams and fire",
-		ex_opt_effects = "Remove Effects",
-		ex_opt_effects_desc = "Disables lights and post processing effects",
-		ex_opt_graphics = "Low Graphics",
-		ex_opt_graphics_desc = "Plastic materials, no shadows and lowest quality",
-
-		ex_move_section = "Movement",
-		ex_move_section_d = "Water, jump and time",
-		ex_walkwater = "Walk on Water",
-		ex_walkwater_desc = "Lets you walk over the water",
-		ex_infjump = "Infinite Jump",
-		ex_infjump_desc = "Jump again while in the air",
-		ex_time = "Time of day",
-		ex_time_day = "Day",
-		ex_time_night = "Night",
-
-		ex_shader_section = "Shaders",
-		ex_shader_section_d = "Lighting presets",
-		ex_shader = "Shader preset",
-		ex_shader_original = "Original",
-		ex_shader_prev = "Previous shader",
-		ex_shader_next = "Next shader",
-		ex_shader_note = "Optimization effects were turned off to avoid conflicts.",
-
-		ex_player_section = "Player",
-		ex_player_section_d = "Speed, jump and gravity",
-		ex_speed_input = "Walk speed value",
-		ex_speed_toggle = "Enable Walk Speed",
-		ex_speed_desc = "Applies your custom walk speed",
-		ex_jump_input = "Jump power value",
-		ex_jump_toggle = "Enable Jump Power",
-		ex_jump_desc = "Applies your custom jump power",
-		ex_gravity_input = "Gravity value",
-		ex_gravity_toggle = "Enable Gravity",
-		ex_gravity_desc = "Applies your custom gravity",
-
-		ex_external_section = "External scripts",
-		ex_external_section_d = "Third party tools",
-		ex_external_fail = "The script could not be loaded.",
-
-		ex_server_section = "Server",
-		ex_server_section_d = "Reconnect and hop",
-		ex_server_autoreconnect = "Auto Reconnect",
-		ex_server_autoreconnect_desc = "Rejoins when an error message appears",
-		ex_server_autoreconnect_auto = "Auto Reconnect (advanced)",
-		ex_server_autoreconnect_auto_desc = "Also rejoins on kick or disconnect prompts",
-		ex_server_hop_low = "Hop to low population",
-		ex_server_hop_low_desc = "Joins the emptiest public server",
-		ex_server_hop_full = "Hop to high population",
-		ex_server_hop_full_desc = "Joins the fullest public server with space",
-		ex_server_rejoin = "Rejoin same server",
-		ex_server_joining = "Joining server with %s players...",
-		ex_server_none = "No available server found.",
 
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
 		set_language = "Language",
 		set_lang_auto = "Auto",
 
-		set_appearance = "Appearance",
-		set_theme = "Theme",
-		set_theme_desc = "Change the UI colors",
 		set_transparency = "Transparency",
-		set_transparency_d = "Make the window transparent",
 
 		set_configuration = "Configuration",
 		set_autosave = "Auto Save",
@@ -227,10 +111,6 @@ local Strings = {
 		set_hub_section = "Hub",
 		set_notifications = "Notifications",
 		set_notifications_desc = "Show or hide the hub's pop-up notifications",
-		set_menukey = "Menu key",
-		set_menukey_ph = "Q",
-		set_menukey_set = "Menu key set to %s.",
-		set_menukey_invalid = "Invalid key name.",
 		set_fpscap = "FPS cap",
 		set_fpscap_desc = "Limits your FPS (1 to 999)",
 		set_fpscap_unsup = "Your executor doesn't support setfpscap.",
@@ -272,133 +152,23 @@ local Strings = {
 		tab_teleport = "Teletransporte",
 		tab_settings = "Ajustes",
 
-		tab_farm_d = "Rebirth y brawls",
-		tab_packs_d = "Farmeo de fuerza",
-		tab_extras_d = "Movimiento y más",
-		tab_snacks_d = "Comer items",
-		tab_crystals_d = "Comprar tienda",
-		tab_data_d = "Ganancias",
+		tab_farm_d = "Opciones automáticas",
+		tab_packs_d = "Opciones de pago",
+		tab_extras_d = "Utilidades adicionales",
+		tab_snacks_d = "Comida y regalos",
+		tab_crystals_d = "Tienda de compra automática",
+		tab_data_d = "Ganancias de la sesión",
 		tab_stats_d = "En vivo y espía",
 		tab_killer_d = "Herramientas PvP",
-		tab_teleport_d = "Jugadores y spots",
+		tab_teleport_d = "Llegar más rápido",
 		tab_settings_d = "Idioma y configs",
-
-        pk_sec_strength = "Fuerza rápida",
-		pk_sec_strength_d = "Reps rápidas y seguimiento en vivo",
-		pk_reps_speed = "Reps por tick",
-		pk_reps_speed_d = "Recomendado: 40. Valores altos pueden causar lag",
-		pk_start = "Iniciar reps rápidas",
-		pk_time_title = "Sesión",
-		pk_time = "Tiempo",
-		pk_fastreps = "Reps rápidas",
-		pk_running = "Activo",
-		pk_stopped = "Detenido",
-		pk_off = "Apagado",
-		pk_ping = "Ping",
-		pk_str_calc = "Cálculo de fuerza",
-		pk_dur_calc = "Cálculo de durabilidad",
-		pk_totals = "Totales",
-		pk_strength = "Fuerza",
-		pk_durability = "Durabilidad",
-		pk_gained = "Ganado",
-		pk_hour = "Hora",
-		pk_day = "Día",
-		pk_week = "Semana",
-		pk_month = "Mes",
-
-		pk_sec_rebirth = "Rebirth rápido",
-		pk_sec_rebirth_d = "Farmea fuerza y renace solo",
-		pk_important_title = "Importante",
-		pk_important = "Esta función cambia tus mascotas automáticamente: mascotas de fuerza al entrenar y mascotas de rebirth al renacer. Asegúrate de tenerlas.",
-		pk_fast_rebirths = "Rebirths rápidos",
-		pk_rebirth_title = "Sesión de rebirth",
-		pk_rebirths = "Rebirths",
-		pk_rebirths_gained = "Rebirths ganados",
-		pk_status = "Estado",
-		pk_active = "Activo",
-		pk_inactive = "Inactivo",
-		pk_rb_calc = "Cálculo de rebirths",
-
-        ex_farm_section = "Utilidades de farmeo",
-		ex_farm_section_d = "Bloqueo, ruleta y mascotas",
-		ex_lockpos = "Bloquear posición",
-		ex_lockpos_desc = "Congela tu personaje en el lugar mientras farmeas",
-		ex_autospin = "Auto girar ruleta",
-		ex_autospin_desc = "Gira la ruleta de la fortuna automáticamente",
-		ex_spin_missing = "No se encontró la ruleta.",
-		ex_hidepets = "Ocultar mascotas",
-		ex_hidepets_desc = "Oculta todas las mascotas para reducir el desorden",
-		ex_hidepopups = "Ocultar popups",
-		ex_hidepopups_desc = "Activa o desactiva los mensajes emergentes del juego",
-
-		ex_opt_section = "Optimización",
-		ex_opt_section_d = "Reduce el lag y sube los FPS",
-		ex_opt_note = "Cada opción quita un tipo distinto de carga visual. Al apagarlas se restaura todo.",
-		ex_opt_particles = "Quitar partículas",
-		ex_opt_particles_desc = "Desactiva partículas, estelas, rayos y fuego",
-		ex_opt_effects = "Quitar efectos",
-		ex_opt_effects_desc = "Desactiva luces y efectos de postprocesado",
-		ex_opt_graphics = "Gráficos bajos",
-		ex_opt_graphics_desc = "Materiales plásticos, sin sombras y calidad mínima",
-
-		ex_move_section = "Movimiento",
-		ex_move_section_d = "Agua, salto y hora",
-		ex_walkwater = "Caminar sobre el agua",
-		ex_walkwater_desc = "Te deja caminar encima del agua",
-		ex_infjump = "Salto infinito",
-		ex_infjump_desc = "Salta de nuevo en el aire",
-		ex_time = "Hora del día",
-		ex_time_day = "Día",
-		ex_time_night = "Noche",
-
-		ex_shader_section = "Shaders",
-		ex_shader_section_d = "Presets de iluminación",
-		ex_shader = "Preset de shader",
-		ex_shader_original = "Original",
-		ex_shader_prev = "Shader anterior",
-		ex_shader_next = "Siguiente shader",
-		ex_shader_note = "Se apagaron los efectos de optimización para evitar conflictos.",
-
-		ex_player_section = "Jugador",
-		ex_player_section_d = "Velocidad, salto y gravedad",
-		ex_speed_input = "Valor de velocidad",
-		ex_speed_toggle = "Activar velocidad",
-		ex_speed_desc = "Aplica tu velocidad personalizada",
-		ex_jump_input = "Valor de salto",
-		ex_jump_toggle = "Activar salto",
-		ex_jump_desc = "Aplica tu fuerza de salto personalizada",
-		ex_gravity_input = "Valor de gravedad",
-		ex_gravity_toggle = "Activar gravedad",
-		ex_gravity_desc = "Aplica tu gravedad personalizada",
-
-		ex_external_section = "Scripts externos",
-		ex_external_section_d = "Herramientas externas",
-		ex_external_fail = "No se pudo cargar el script.",
-
-		ex_server_section = "Servidor",
-		ex_server_section_d = "Reconectar y cambiar",
-		ex_server_autoreconnect = "Auto reconectar",
-		ex_server_autoreconnect_desc = "Reconecta cuando aparece un mensaje de error",
-		ex_server_autoreconnect_auto = "Auto reconectar (avanzado)",
-		ex_server_autoreconnect_auto_desc = "También reconecta en kicks y desconexiones",
-		ex_server_hop_low = "Cambiar a pocos jugadores",
-		ex_server_hop_low_desc = "Entra al servidor público más vacío",
-		ex_server_hop_full = "Cambiar a muchos jugadores",
-		ex_server_hop_full_desc = "Entra al servidor público más lleno con espacio",
-		ex_server_rejoin = "Reconectar al mismo servidor",
-		ex_server_joining = "Entrando a servidor con %s jugadores...",
-		ex_server_none = "No se encontró un servidor disponible.",
 
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
 		set_language = "Idioma",
 		set_lang_auto = "Automático",
 
-		set_appearance = "Apariencia",
-		set_theme = "Tema",
-		set_theme_desc = "Cambia los colores de la interfaz",
 		set_transparency = "Transparencia",
-		set_transparency_d = "Hace la ventana transparente",
 
 		set_configuration = "Configuración",
 		set_autosave = "Autoguardado",
@@ -426,10 +196,6 @@ local Strings = {
 		set_hub_section = "Hub",
 		set_notifications = "Notificaciones",
 		set_notifications_desc = "Muestra u oculta las notificaciones emergentes del hub",
-		set_menukey = "Tecla del menú",
-		set_menukey_ph = "Q",
-		set_menukey_set = "Tecla del menú cambiada a %s.",
-		set_menukey_invalid = "Nombre de tecla inválido.",
 		set_fpscap = "Límite de FPS",
 		set_fpscap_desc = "Limita tus FPS (de 1 a 999)",
 		set_fpscap_unsup = "Tu executor no soporta setfpscap.",
@@ -544,16 +310,6 @@ function H.DisconnectAll()
 	end
 end
 
-function H.AntiAFK()
-	H.Disconnect("AntiAFK")
-	C.AntiAFK = LP.Idled:Connect(function()
-		pcall(function()
-			VirtualUser:CaptureController()
-			VirtualUser:ClickButton2(Vector2.new(0, 0))
-		end)
-	end)
-end
-
 function H.Toggle(section, opts, keepOnPanic)
 	local toggle = section:Toggle(opts)
 	if toggle and not keepOnPanic then
@@ -569,6 +325,7 @@ end
 
 function H.LoadUI()
 	local raw = game:HttpGet(Config.UiUrl)
+
 	local from = "local page=folder:Page({Name=spec.Name,Icon=spec.Icon or Config.TabIcon,Columns=2})"
 	local to = "local page=folder:Page({Name=spec.Name,Icon=spec.Icon or Config.TabIcon,SubTitle=spec.SubTitle,Columns=2})"
 	local first, last = string.find(raw, from, 1, true)
@@ -585,1662 +342,11 @@ do
 end
 
 do
-	local REBIRTH_CYCLE = 6
-	local REBIRTH_TOLERANCE = 0.75
-	local MAX_EQUIPPED_PETS = 13
-	local PING_LIMIT = 3000
-	local DEFAULT_REPS_PER_TICK = 40
-	local RATE_WINDOW = 10
-	local REBIRTH_STUCK_TIMEOUT = 5
-
-	local FARM_PETS = {
-		"Omega Overlord",
-		"Swift Samurai",
-		"Mythic Boss Pet",
-		"Legendary Boss Pet",
-		"Rainbow Boss Pet",
-		"Epic Boss Pet",
-		"Rare Boss Pet",
-		"Common Boss Pet",
-	}
-
-	local REBIRTH_PETS = { "Eclipse Devourer", "Titanium Hydra", "Tribal Overlord" }
-
-	local function remote(name)
-		local events = ReplicatedStorage:FindFirstChild("rEvents")
-		return events and events:FindFirstChild(name)
-	end
-
-	local function getStat(parentName, statName)
-		local parent = parentName and LP:FindFirstChild(parentName) or LP
-		local stat = parent and parent:FindFirstChild(statName)
-		return stat and tonumber(stat.Value) or 0
-	end
-
-	local function getStrength()
-		return getStat("leaderstats", "Strength")
-	end
-
-	local function getDurability()
-		return getStat(nil, "Durability")
-	end
-
-	local function getRebirths()
-		return getStat("leaderstats", "Rebirths")
-	end
-
-	local function getPing()
-		local ok, value = pcall(function()
-			return Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
-		end)
-		return ok and math.floor(value) or 0
-	end
-
-	local function formatNumber(n)
-		n = tonumber(n) or 0
-		local sign = n < 0 and "-" or ""
-		n = math.abs(n)
-		if n >= 1e15 then
-			return sign .. string.format("%.2fQA", n / 1e15)
-		elseif n >= 1e12 then
-			return sign .. string.format("%.2fT", n / 1e12)
-		elseif n >= 1e9 then
-			return sign .. string.format("%.2fB", n / 1e9)
-		elseif n >= 1e6 then
-			return sign .. string.format("%.2fM", n / 1e6)
-		elseif n >= 1e3 then
-			return sign .. string.format("%.2fK", n / 1e3)
-		end
-		return sign .. string.format("%.0f", n)
-	end
-
-	local function formatRaw(n)
-		local text = string.format("%.0f", math.floor(tonumber(n) or 0))
-		local sign = ""
-		if text:sub(1, 1) == "-" then
-			sign = "-"
-			text = text:sub(2)
-		end
-		local reversed = text:reverse():gsub("(%d%d%d)", "%1,")
-		local result = reversed:reverse():gsub("^,", "")
-		return sign .. result
-	end
-
-	local function formatBoth(n)
-		n = tonumber(n) or 0
-		local raw = formatRaw(n)
-		if math.abs(n) < 1000 then
-			return raw
-		end
-		return raw .. " [" .. formatNumber(n) .. "]"
-	end
-
-	local function formatDuration(seconds)
-		seconds = math.max(0, math.floor(seconds))
-		return string.format(
-			"%dd %dh %dm %ds",
-			math.floor(seconds / 86400),
-			math.floor(seconds % 86400 / 3600),
-			math.floor(seconds % 3600 / 60),
-			seconds % 60
-		)
-	end
-
-	local function rateList(perSecond)
-		local hourly = math.max(0, tonumber(perSecond) or 0) * 3600
-		return table.concat({
-			L("pk_hour") .. " = " .. formatBoth(hourly),
-			L("pk_day") .. " = " .. formatBoth(hourly * 24),
-			L("pk_week") .. " = " .. formatBoth(hourly * 168),
-			L("pk_month") .. " = " .. formatBoth(hourly * 720),
-		}, "\n")
-	end
-
-	local function forEachPet(folder, callback)
-		if not folder then
-			return
-		end
-		for _, group in ipairs(folder:GetChildren()) do
-			if group:IsA("Folder") then
-				for _, pet in ipairs(group:GetChildren()) do
-					callback(pet)
-				end
-			end
-		end
-	end
-
-	local function unequipAllPets()
-		local equipEvent = remote("equipPetEvent")
-		if equipEvent then
-			forEachPet(LP:FindFirstChild("petsFolder"), function(pet)
-				pcall(equipEvent.FireServer, equipEvent, "unequipPet", pet)
-			end)
-		end
-		task.wait(0.1)
-	end
-
-	local function equipPriorityPets(names)
-		local folder = LP:FindFirstChild("petsFolder")
-		local equipEvent = remote("equipPetEvent")
-		if not folder or not equipEvent then
-			return
-		end
-		local equipped = 0
-		for _, name in ipairs(names) do
-			if equipped >= MAX_EQUIPPED_PETS then
-				break
-			end
-			forEachPet(folder, function(pet)
-				if equipped < MAX_EQUIPPED_PETS and pet.Name == name then
-					pcall(equipEvent.FireServer, equipEvent, "equipPet", pet)
-					equipped = equipped + 1
-				end
-			end)
-		end
-	end
-
-	local function getStrengthRequiredForRebirth()
-		local golden = 0
-		local ultimates = LP:FindFirstChild("ultimatesFolder")
-		local goldenValue = ultimates and ultimates:FindFirstChild("Golden Rebirth")
-		if goldenValue then
-			golden = tonumber(goldenValue.Value) or 0
-		end
-		local base = 10000 + 2500 * getRebirths()
-		if golden >= 1 and golden <= 5 then
-			base = base * (1 - golden * 0.1)
-		end
-		return math.floor(base)
-	end
-
-	local function windowRate(history)
-		local first, last = history[1], history[#history]
-		if #history >= 2 and last.time > first.time then
-			return rateList((last.value - first.value) / (last.time - first.time))
-		end
-		return nil
-	end
-
-	local function trimHistory(history, now)
-		while history[1] and now - history[1].time > RATE_WINDOW do
-			table.remove(history, 1)
-		end
-	end
-
-	Tabs.Packs = function(page, window, library)
-		local gen = MH.Gen
-		local function alive()
-			return MH.Gen == gen
-		end
-
-		local repsPerTick = DEFAULT_REPS_PER_TICK
-		local fastRepEnabled = false
-		local fastRepRunning = false
-
-		local track = {
-			startTime = 0,
-			paused = 0,
-			running = false,
-			initStrength = 0,
-			initDurability = 0,
-			strengthHistory = {},
-			durabilityHistory = {},
-		}
-
-		local strength = page:Section({
-			Name = L("pk_sec_strength"),
-			Description = L("pk_sec_strength_d"),
-			Icon = "zap",
-			Side = 1,
-		})
-
-		strength:Textbox({
-			Name = L("pk_reps_speed"),
-			Description = L("pk_reps_speed_d"),
-			Flag = "Packs_RepsSpeed",
-			Placeholder = tostring(DEFAULT_REPS_PER_TICK),
-			Numeric = true,
-			Finished = true,
-			Callback = function(value)
-				local n = tonumber(value)
-				if n and n > 0 then
-					repsPerTick = math.floor(n)
-				end
-			end,
-		})
-
-		local function fastRepLoop()
-			while fastRepEnabled and alive() do
-				if getPing() < PING_LIMIT then
-					local muscleEvent = LP:FindFirstChild("muscleEvent")
-					if muscleEvent then
-						for _ = 1, repsPerTick do
-							muscleEvent:FireServer("rep")
-						end
-					end
-				end
-				task.wait()
-			end
-			fastRepRunning = false
-		end
-
-		H.Toggle(strength, {
-			Name = L("pk_start"),
-			Flag = "Packs_FastReps",
-			Default = false,
-			Callback = function(state)
-				fastRepEnabled = state
-				if state then
-					if track.paused == 0 then
-						track.initStrength = getStrength()
-						track.initDurability = getDurability()
-						track.strengthHistory = {}
-						track.durabilityHistory = {}
-					end
-					track.startTime = os.clock()
-					track.running = true
-					if not fastRepRunning then
-						fastRepRunning = true
-						task.spawn(fastRepLoop)
-					end
-				elseif track.running then
-					track.paused = track.paused + (os.clock() - track.startTime)
-					track.running = false
-				end
-			end,
-		})
-
-		strength:Divider()
-
-		local zeroRates = rateList(0)
-
-		local infoParagraph = strength:Paragraph({
-			Title = L("pk_time_title"),
-			Text = L("pk_time") .. ": " .. formatDuration(0) .. "\n"
-				.. L("pk_fastreps") .. ": " .. L("pk_off") .. "\n"
-				.. L("pk_ping") .. ": 0 ms",
-			Icon = "clock",
-		})
-		local strengthParagraph = strength:Paragraph({
-			Title = L("pk_str_calc"),
-			Text = zeroRates,
-			Icon = "dumbbell",
-		})
-		local durabilityParagraph = strength:Paragraph({
-			Title = L("pk_dur_calc"),
-			Text = zeroRates,
-			Icon = "shield",
-		})
-		local totalsParagraph = strength:Paragraph({
-			Title = L("pk_totals"),
-			Text = L("pk_strength") .. ": 0\n" .. L("pk_gained") .. ": 0\n\n"
-				.. L("pk_durability") .. ": 0\n" .. L("pk_gained") .. ": 0",
-			Icon = "sigma",
-		})
-
-		local rebirth = page:Section({
-			Name = L("pk_sec_rebirth"),
-			Description = L("pk_sec_rebirth_d"),
-			Icon = "repeat",
-			Side = 2,
-		})
-
-		rebirth:Paragraph({
-			Title = L("pk_important_title"),
-			Text = L("pk_important"),
-			Icon = "triangle-alert",
-		})
-
-		local zeroRebirths = rateList(0)
-
-		local rebirthInfo = rebirth:Paragraph({
-			Title = L("pk_rebirth_title"),
-			Text = L("pk_time") .. ": " .. formatDuration(0) .. "\n"
-				.. L("pk_rebirths") .. ": 0\n"
-				.. L("pk_rebirths_gained") .. ": 0\n"
-				.. L("pk_status") .. ": " .. L("pk_inactive"),
-			Icon = "activity",
-		})
-		local rebirthRate = rebirth:Paragraph({
-			Title = L("pk_rb_calc"),
-			Text = zeroRebirths,
-			Icon = "gauge",
-		})
-
-		local fastRebirth = false
-		local rbGen = 0
-		local rbTrack = {
-			startTime = 0,
-			paused = 0,
-			tracking = false,
-			initial = 0,
-			events = {},
-		}
-
-		local function renderRebirthInfo()
-			local current = getRebirths()
-			local elapsed = rbTrack.paused
-			local status = L("pk_inactive")
-			local started = rbTrack.tracking or rbTrack.paused > 0
-			if rbTrack.tracking then
-				elapsed = rbTrack.paused + (os.clock() - rbTrack.startTime)
-				status = L("pk_active")
-			end
-			rebirthInfo:SetText(table.concat({
-				L("pk_time") .. ": " .. formatDuration(elapsed),
-				L("pk_rebirths") .. ": " .. formatBoth(current),
-				L("pk_rebirths_gained") .. ": " .. formatBoth(started and current - rbTrack.initial or 0),
-				L("pk_status") .. ": " .. status,
-			}, "\n"))
-		end
-
-		local function updateRebirthRate()
-			local events = rbTrack.events
-			if #events < 2 then
-				return
-			end
-			local first, last = events[1], events[#events]
-			local span = last.time - first.time
-			local gained = last.count - first.count
-			if span <= 0 or gained <= 0 then
-				return
-			end
-			local interval = span / gained
-			if math.abs(interval - REBIRTH_CYCLE) <= REBIRTH_TOLERANCE then
-				interval = REBIRTH_CYCLE
-			end
-			rebirthRate:SetText(rateList(1 / interval))
-		end
-
-		local leaderstats = LP:FindFirstChild("leaderstats")
-		local rebirthValue = leaderstats and leaderstats:FindFirstChild("Rebirths")
-		if rebirthValue then
-			H.Disconnect("PacksRebirth")
-			C.PacksRebirth = rebirthValue:GetPropertyChangedSignal("Value"):Connect(function()
-				if not alive() then
-					H.Disconnect("PacksRebirth")
-					return
-				end
-				if not rbTrack.tracking then
-					return
-				end
-				table.insert(rbTrack.events, { time = os.clock(), count = tonumber(rebirthValue.Value) or 0 })
-				while #rbTrack.events > 10 do
-					table.remove(rbTrack.events, 1)
-				end
-				updateRebirthRate()
-			end)
-		end
-
-		H.Toggle(rebirth, {
-			Name = L("pk_fast_rebirths"),
-			Flag = "Packs_FastRebirth",
-			Default = false,
-			Callback = function(state)
-				fastRebirth = state
-				rbGen = rbGen + 1
-				local myGen = rbGen
-
-				if not state then
-					if rbTrack.tracking then
-						rbTrack.paused = rbTrack.paused + (os.clock() - rbTrack.startTime)
-						rbTrack.tracking = false
-					end
-					renderRebirthInfo()
-					rebirthRate:SetText(zeroRebirths)
-					return
-				end
-
-				local now = os.clock()
-				local current = getRebirths()
-
-				rbTrack.startTime = now
-				rbTrack.tracking = true
-				rbTrack.events = { { time = now, count = current } }
-				rbTrack.paused = 0
-				rbTrack.initial = current
-				rebirthRate:SetText(zeroRebirths)
-				renderRebirthInfo()
-
-				local function active()
-					return fastRebirth and alive() and rbGen == myGen
-				end
-
-				task.spawn(function()
-					while active() do
-						local requiredStrength = getStrengthRequiredForRebirth()
-
-						unequipAllPets()
-						equipPriorityPets(FARM_PETS)
-
-						while getStrength() < requiredStrength and active() do
-							local muscleEvent = LP:FindFirstChild("muscleEvent")
-							if muscleEvent then
-								for _ = 1, 10 do
-									muscleEvent:FireServer("rep")
-								end
-							end
-							task.wait()
-						end
-
-						if active() then
-							unequipAllPets()
-							equipPriorityPets(REBIRTH_PETS)
-
-							local oldRebirths = getRebirths()
-							local rebirthRemote = remote("rebirthRemote")
-							local waitStart = os.clock()
-
-							repeat
-								if rebirthRemote then
-									pcall(rebirthRemote.InvokeServer, rebirthRemote, "rebirthRequest")
-								end
-								task.wait(0.1)
-							until getRebirths() > oldRebirths
-								or not active()
-								or os.clock() - waitStart > REBIRTH_STUCK_TIMEOUT
-						end
-
-						task.wait()
-					end
-				end)
-			end,
-		})
-
-		task.spawn(function()
-			local lastCalc = os.clock()
-			local strengthRates = zeroRates
-			local durabilityRates = zeroRates
-
-			local function render(elapsed, statusText, ping, str, dur, idle)
-				local strGained = idle and 0 or str - track.initStrength
-				local durGained = idle and 0 or dur - track.initDurability
-
-				infoParagraph:SetText(table.concat({
-					L("pk_time") .. ": " .. formatDuration(elapsed),
-					L("pk_fastreps") .. ": " .. statusText,
-					L("pk_ping") .. ": " .. ping .. " ms",
-				}, "\n"))
-				strengthParagraph:SetText(strengthRates)
-				durabilityParagraph:SetText(durabilityRates)
-				totalsParagraph:SetText(table.concat({
-					L("pk_strength") .. ": " .. formatBoth(str),
-					L("pk_gained") .. ": " .. formatBoth(strGained),
-					"",
-					L("pk_durability") .. ": " .. formatBoth(dur),
-					L("pk_gained") .. ": " .. formatBoth(durGained),
-				}, "\n"))
-			end
-
-			while alive() do
-				task.wait(0.5)
-				if not alive() then
-					break
-				end
-
-				local now = os.clock()
-				local str = getStrength()
-				local dur = getDurability()
-				local ping = getPing()
-
-				if track.running then
-					local elapsed = track.paused + (now - track.startTime)
-
-					table.insert(track.strengthHistory, { time = now, value = str })
-					table.insert(track.durabilityHistory, { time = now, value = dur })
-					trimHistory(track.strengthHistory, now)
-					trimHistory(track.durabilityHistory, now)
-
-					if now - lastCalc >= RATE_WINDOW then
-						lastCalc = now
-						strengthRates = windowRate(track.strengthHistory) or strengthRates
-						durabilityRates = windowRate(track.durabilityHistory) or durabilityRates
-					end
-
-					render(elapsed, L("pk_running"), ping, str, dur, false)
-				elseif track.paused > 0 then
-					render(track.paused, L("pk_stopped"), ping, str, dur, false)
-				else
-					render(0, L("pk_off"), ping, str, dur, true)
-				end
-
-				renderRebirthInfo()
-			end
-		end)
-	end
+	Tabs.Packs = function(page, window, library) end
 end
 
 do
-	local function remote(name)
-		local events = ReplicatedStorage:FindFirstChild("rEvents")
-		return events and events:FindFirstChild(name)
-	end
-
-	local DISABLE = { Enabled = false }
-
-	local RULES = {
-		ParticleEmitter = {
-			cat = "particles",
-			set = { Enabled = false, Rate = 0, Lifetime = NumberRange.new(0) },
-			clear = true,
-		},
-		Trail = { cat = "particles", set = DISABLE },
-		Beam = { cat = "particles", set = DISABLE },
-		Fire = { cat = "particles", set = DISABLE },
-		Smoke = { cat = "particles", set = DISABLE },
-		Sparkles = { cat = "particles", set = DISABLE },
-		Explosion = { cat = "particles", set = { Visible = false } },
-
-		PointLight = { cat = "effects", set = DISABLE },
-		SpotLight = { cat = "effects", set = DISABLE },
-		SurfaceLight = { cat = "effects", set = DISABLE },
-		Highlight = { cat = "effects", set = DISABLE },
-		BloomEffect = { cat = "effects", set = DISABLE },
-		BlurEffect = { cat = "effects", set = DISABLE },
-		SunRaysEffect = { cat = "effects", set = DISABLE },
-		ColorCorrectionEffect = { cat = "effects", set = DISABLE },
-		DepthOfFieldEffect = { cat = "effects", set = DISABLE },
-
-		Decal = { cat = "graphics", set = { Transparency = 1 } },
-		Texture = { cat = "graphics", set = { Transparency = 1 } },
-	}
-
-	local PART_SET = {
-		CastShadow = false,
-		Material = Enum.Material.Plastic,
-	}
-
-	local function rgb(r, g, b)
-		return Color3.fromRGB(r, g, b)
-	end
-
-	local SHADER_PRESETS = {
-		{ Name = "Clean Day", Time = 14, Exposure = .08, Saturation = .08, Contrast = .06, Tint = rgb(255,255,255), Density = .08, Haze = .3 },
-		{ Name = "Soft Realism", Time = 14.5, Exposure = .04, Saturation = -.04, Contrast = .10, Tint = rgb(255,249,239), Density = .14, Haze = .7 },
-		{ Name = "Vibrant", Time = 13, Exposure = .12, Saturation = .35, Contrast = .13, Tint = rgb(255,253,247), Density = .10, Haze = .2, Bloom = .32 },
-		{ Name = "Golden Hour", Time = 17.3, Exposure = .12, Saturation = .15, Contrast = .14, Tint = rgb(255,225,181), Density = .22, Haze = 1.2, Air = rgb(255,210,155), Rays = .12 },
-		{ Name = "Warm Sunset", Time = 17.9, Exposure = .05, Saturation = .22, Contrast = .17, Tint = rgb(255,205,177), Density = .28, Haze = 1.5, Air = rgb(255,183,151), Bloom = .45 },
-		{ Name = "Tropical", Time = 13.5, Exposure = .15, Saturation = .27, Contrast = .10, Tint = rgb(230,255,242), Density = .16, Haze = .7, Air = rgb(174,235,240) },
-		{ Name = "Arctic", Time = 12, Exposure = .12, Saturation = -.16, Contrast = .15, Tint = rgb(203,231,255), Density = .24, Haze = 1.1, Air = rgb(195,225,255) },
-		{ Name = "Cloudy", Time = 13, Exposure = -.03, Saturation = -.22, Contrast = -.08, Tint = rgb(229,236,243), Density = .30, Haze = 1.8, Rays = 0, Brightness = 1.6 },
-		{ Name = "Cinematic Teal", Time = 16.5, Exposure = -.05, Saturation = -.15, Contrast = .24, Tint = rgb(199,237,239), Density = .20, Haze = 1, Ambient = rgb(62,92,105), Top = rgb(255,177,98) },
-		{ Name = "Noir", Time = 16, Exposure = -.12, Saturation = -1, Contrast = .36, Tint = rgb(255,255,255), Density = .20, Haze = 1.1, Rays = .02 },
-		{ Name = "Moonlight", Time = 0.5, Exposure = .12, Saturation = -.12, Contrast = .15, Tint = rgb(180,204,255), Density = .18, Haze = .7, Ambient = rgb(70,84,122), Brightness = 2, Rays = 0 },
-		{ Name = "Cyberpunk", Time = 21, Exposure = .02, Saturation = .40, Contrast = .23, Tint = rgb(220,178,255), Density = .26, Haze = 1.6, Air = rgb(161,105,224), Ambient = rgb(92,45,140), Bloom = .65, Rays = 0 },
-		{ Name = "Neon Purple", Time = 19.2, Exposure = .08, Saturation = .45, Contrast = .18, Tint = rgb(227,169,255), Density = .22, Haze = 1.3, Air = rgb(201,145,255), Bloom = .85, Rays = .02 },
-		{ Name = "Dreamy", Time = 16.7, Exposure = .18, Saturation = .08, Contrast = -.12, Tint = rgb(255,218,241), Density = .24, Haze = 1.8, Air = rgb(249,207,235), Bloom = .65 },
-		{ Name = "Soft Pastel", Time = 14, Exposure = .16, Saturation = -.24, Contrast = -.10, Tint = rgb(255,235,224), Density = .15, Haze = 1, Bloom = .25 },
-		{ Name = "Retro Film", Time = 15.7, Exposure = .02, Saturation = -.32, Contrast = -.06, Tint = rgb(255,229,185), Density = .19, Haze = 1.1, Ambient = rgb(111,99,82) },
-		{ Name = "Autumn", Time = 16.8, Exposure = .03, Saturation = .12, Contrast = .16, Tint = rgb(255,207,158), Density = .24, Haze = 1.2, Air = rgb(232,186,137) },
-		{ Name = "Desert", Time = 15.3, Exposure = .18, Saturation = .08, Contrast = .20, Tint = rgb(255,229,173), Density = .32, Haze = 2, Air = rgb(231,203,158), Rays = .10 },
-		{ Name = "Horror", Time = 23, Exposure = -.22, Saturation = -.40, Contrast = .28, Tint = rgb(185,218,187), Density = .40, Haze = 2.4, Air = rgb(122,156,132), Ambient = rgb(40,62,49), Brightness = 1.2, Rays = 0 },
-		{ Name = "Volcanic", Time = 18.5, Exposure = -.12, Saturation = .22, Contrast = .30, Tint = rgb(255,171,133), Density = .32, Haze = 1.9, Air = rgb(210,104,72), Ambient = rgb(108,42,32), Bloom = .60, Rays = .02 },
-	}
-
-	local LIGHT_PROPS = {
-		"Ambient", "OutdoorAmbient", "Brightness", "ClockTime", "ExposureCompensation",
-		"ColorShift_Top", "ColorShift_Bottom", "FogColor", "FogStart", "FogEnd",
-		"EnvironmentDiffuseScale", "EnvironmentSpecularScale", "GlobalShadows",
-	}
-	local ATMO_PROPS = { "Density", "Offset", "Color", "Decay", "Glare", "Haze" }
-	local SHADER_ALPHA = 0.75
-	local WATER_Y = -9.5
-
-	local function mix(a, b, t)
-		if typeof(a) == "Color3" then
-			return a:Lerp(b, t)
-		end
-		return a + (b - a) * t
-	end
-
-	local function getHumanoid()
-		local character = LP.Character
-		return character and character:FindFirstChildOfClass("Humanoid")
-	end
-
-	local function parseInput(text, min, max)
-		local n = tonumber(text)
-		if not n then
-			return nil
-		end
-		return math.clamp(n, min, max)
-	end
-
-	Tabs.Extras = function(page, window, library)
-		local gen = MH.Gen
-		local function alive()
-			return MH.Gen == gen
-		end
-
-		local farm = page:Section({
-			Name = L("ex_farm_section"),
-			Description = L("ex_farm_section_d"),
-			Icon = "sprout",
-			Side = 1,
-		})
-
-		local lockEnabled = false
-		local lockSaved = nil
-
-		local function stopLockHeartbeat()
-			H.Disconnect("ExLock")
-		end
-
-		local function releaseLock(character)
-			stopLockHeartbeat()
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if humanoid and lockSaved then
-				humanoid.WalkSpeed = lockSaved.walkSpeed
-				humanoid.JumpPower = lockSaved.jumpPower
-				humanoid.AutoRotate = lockSaved.autoRotate
-				pcall(function()
-					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-				end)
-			end
-			lockSaved = nil
-		end
-
-		local function applyLock(character)
-			stopLockHeartbeat()
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if not humanoid or not root then
-				return
-			end
-
-			if not lockSaved then
-				lockSaved = {
-					walkSpeed = humanoid.WalkSpeed,
-					jumpPower = humanoid.JumpPower,
-					autoRotate = humanoid.AutoRotate,
-				}
-			end
-
-			humanoid.WalkSpeed = 0
-			humanoid.JumpPower = 0
-			humanoid.AutoRotate = false
-			pcall(function()
-				humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-			end)
-
-			local savedCFrame = root.CFrame
-
-			C.ExLock = RunService.Heartbeat:Connect(function()
-				if not lockEnabled or not alive() then
-					return
-				end
-				local char = LP.Character
-				local hrp = char and char:FindFirstChild("HumanoidRootPart")
-				if hrp then
-					hrp.AssemblyLinearVelocity = Vector3.zero
-					hrp.AssemblyAngularVelocity = Vector3.zero
-					hrp.CFrame = savedCFrame
-				end
-			end)
-		end
-
-		H.Toggle(farm, {
-			Name = L("ex_lockpos"),
-			Description = L("ex_lockpos_desc"),
-			Flag = "Extras_LockPosition",
-			Default = false,
-			Callback = function(state)
-				lockEnabled = state
-				H.Disconnect("ExLockChar")
-
-				if state then
-					applyLock(LP.Character)
-					C.ExLockChar = LP.CharacterAdded:Connect(function(character)
-						if lockEnabled and alive() then
-							task.wait(1)
-							applyLock(character)
-						end
-					end)
-				else
-					releaseLock(LP.Character)
-				end
-			end,
-		})
-
-		local autoSpin = false
-		local spinRunning = false
-		local autoSpinToggle
-
-		local function getFortuneChances()
-			local shared = ReplicatedStorage:FindFirstChild("shared")
-			local catalogs = shared and shared:FindFirstChild("catalogs")
-			local chances = catalogs and catalogs:FindFirstChild("fortuneWheelChances")
-			return chances and chances:FindFirstChild("Fortune Wheel")
-		end
-
-		autoSpinToggle = H.Toggle(farm, {
-			Name = L("ex_autospin"),
-			Description = L("ex_autospin_desc"),
-			Flag = "Extras_AutoSpin",
-			Default = false,
-			Callback = function(state)
-				autoSpin = state
-				if state and not spinRunning then
-					spinRunning = true
-					task.spawn(function()
-						while autoSpin and alive() do
-							local wheel = remote("openFortuneWheelRemote")
-							local chances = getFortuneChances()
-
-							if not wheel or not chances then
-								autoSpin = false
-								H.Notify(L("ex_autospin"), L("ex_spin_missing"), "triangle-alert")
-								task.defer(function()
-									pcall(function()
-										autoSpinToggle:Set(false)
-									end)
-								end)
-								break
-							end
-
-							pcall(function()
-								wheel:InvokeServer("openFortuneWheel", chances)
-							end)
-							task.wait(1)
-						end
-						spinRunning = false
-					end)
-				end
-			end,
-		})
-
-		H.Toggle(farm, {
-			Name = L("ex_hidepets"),
-			Description = L("ex_hidepets_desc"),
-			Flag = "Extras_HidePets",
-			Default = false,
-			Callback = function(state)
-				local event = remote("showPetsEvent")
-				if event then
-					pcall(function()
-						event:FireServer(state and "hidePets" or "showPets")
-					end)
-				end
-			end,
-		})
-
-		H.Toggle(farm, {
-			Name = L("ex_hidepopups"),
-			Description = L("ex_hidepopups_desc"),
-			Flag = "Extras_HidePopups",
-			Default = false,
-			Callback = function()
-				local event = remote("savePlayerSizeEvent")
-				if event then
-					pcall(function()
-						event:FireServer("showPopupsOption")
-					end)
-				end
-			end,
-		})
-
-		local optSection = page:Section({
-			Name = L("ex_opt_section"),
-			Description = L("ex_opt_section_d"),
-			Icon = "gauge",
-			Side = 1,
-		})
-
-		optSection:Paragraph({
-			Title = L("ex_opt_section"),
-			Text = L("ex_opt_note"),
-			Icon = "info",
-		})
-
-		local Opt = {
-			active = { particles = false, effects = false, graphics = false },
-			originals = {
-				particles = setmetatable({}, { __mode = "k" }),
-				effects = setmetatable({}, { __mode = "k" }),
-				graphics = setmetatable({}, { __mode = "k" }),
-			},
-			connections = {},
-			globals = nil,
-		}
-
-		local function applySet(category, object, set)
-			local store = Opt.originals[category]
-			local saved = store[object]
-			if not saved then
-				saved = {}
-				store[object] = saved
-			end
-			for property, value in pairs(set) do
-				if saved[property] == nil then
-					saved[property] = object[property]
-				end
-				object[property] = value
-			end
-		end
-
-		local function handle(object)
-			local rule = RULES[object.ClassName]
-			if rule then
-				if Opt.active[rule.cat] then
-					pcall(applySet, rule.cat, object, rule.set)
-					if rule.clear then
-						pcall(object.Clear, object)
-					end
-				end
-			elseif Opt.active.graphics and object:IsA("BasePart") and not object:IsA("Terrain") then
-				pcall(applySet, "graphics", object, PART_SET)
-			end
-		end
-
-		local function onAdded(object)
-			local rule = RULES[object.ClassName]
-			if rule then
-				if Opt.active[rule.cat] then
-					task.defer(handle, object)
-				end
-			elseif Opt.active.graphics and object:IsA("BasePart") then
-				task.defer(handle, object)
-			end
-		end
-
-		local function scan(root)
-			local count = 0
-			for _, object in ipairs(root:GetDescendants()) do
-				if not alive() then
-					return
-				end
-				handle(object)
-				count = count + 1
-				if count % 300 == 0 then
-					task.wait()
-				end
-			end
-		end
-
-		local function ensureWatching()
-			if Opt.connections.workspace then
-				return
-			end
-			Opt.connections.workspace = workspace.DescendantAdded:Connect(onAdded)
-			Opt.connections.lighting = Lighting.DescendantAdded:Connect(onAdded)
-		end
-
-		local function stopWatchingIfIdle()
-			local active = Opt.active
-			if active.particles or active.effects or active.graphics then
-				return
-			end
-			for key, connection in pairs(Opt.connections) do
-				connection:Disconnect()
-				Opt.connections[key] = nil
-			end
-		end
-
-		local function restoreCategory(category)
-			local store = Opt.originals[category]
-			for object, saved in pairs(store) do
-				if object.Parent then
-					for property, value in pairs(saved) do
-						pcall(function()
-							object[property] = value
-						end)
-					end
-				end
-				store[object] = nil
-			end
-		end
-
-		local function setGraphicsGlobals(enabled)
-			local terrain = workspace:FindFirstChildOfClass("Terrain")
-
-			if enabled then
-				if Opt.globals then
-					return
-				end
-				local saved = {}
-				Opt.globals = saved
-
-				pcall(function()
-					saved.quality = settings().Rendering.QualityLevel
-					settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-				end)
-				pcall(function()
-					saved.shadows = Lighting.GlobalShadows
-					saved.fog = Lighting.FogEnd
-					Lighting.GlobalShadows = false
-					Lighting.FogEnd = 1000000
-				end)
-				if terrain then
-					pcall(function()
-						saved.decoration = terrain.Decoration
-						terrain.Decoration = false
-					end)
-				end
-			else
-				local saved = Opt.globals
-				if not saved then
-					return
-				end
-				Opt.globals = nil
-
-				pcall(function()
-					if saved.quality ~= nil then
-						settings().Rendering.QualityLevel = saved.quality
-					end
-				end)
-				pcall(function()
-					if saved.shadows ~= nil then
-						Lighting.GlobalShadows = saved.shadows
-					end
-					if saved.fog ~= nil then
-						Lighting.FogEnd = saved.fog
-					end
-				end)
-				if terrain and saved.decoration ~= nil then
-					pcall(function()
-						terrain.Decoration = saved.decoration
-					end)
-				end
-			end
-		end
-
-		local function setCategory(category, enabled)
-			Opt.active[category] = enabled
-
-			if enabled then
-				ensureWatching()
-				if category == "graphics" then
-					setGraphicsGlobals(true)
-				end
-				task.spawn(function()
-					scan(workspace)
-					scan(Lighting)
-				end)
-			else
-				restoreCategory(category)
-				if category == "graphics" then
-					setGraphicsGlobals(false)
-				end
-				stopWatchingIfIdle()
-			end
-		end
-
-		H.Toggle(optSection, {
-			Name = L("ex_opt_particles"),
-			Description = L("ex_opt_particles_desc"),
-			Flag = "Extras_OptParticles",
-			Default = false,
-			Callback = function(state)
-				setCategory("particles", state)
-			end,
-		})
-
-		local effectsToggle = H.Toggle(optSection, {
-			Name = L("ex_opt_effects"),
-			Description = L("ex_opt_effects_desc"),
-			Flag = "Extras_OptEffects",
-			Default = false,
-			Callback = function(state)
-				setCategory("effects", state)
-			end,
-		})
-
-		local graphicsToggle = H.Toggle(optSection, {
-			Name = L("ex_opt_graphics"),
-			Description = L("ex_opt_graphics_desc"),
-			Flag = "Extras_OptGraphics",
-			Default = false,
-			Callback = function(state)
-				setCategory("graphics", state)
-			end,
-		})
-
-		local move = page:Section({
-			Name = L("ex_move_section"),
-			Description = L("ex_move_section_d"),
-			Icon = "footprints",
-			Side = 1,
-		})
-
-		local waterPart = nil
-
-		local function stopWater()
-			H.Disconnect("ExWater")
-			if waterPart then
-				waterPart:Destroy()
-				waterPart = nil
-			end
-		end
-
-		H.Toggle(move, {
-			Name = L("ex_walkwater"),
-			Description = L("ex_walkwater_desc"),
-			Flag = "Extras_WalkWater",
-			Default = false,
-			Callback = function(state)
-				stopWater()
-				if not state then
-					return
-				end
-
-				waterPart = Instance.new("Part")
-				waterPart.Name = "MysteryWaterPart"
-				waterPart.Size = Vector3.new(256, 1, 256)
-				waterPart.Anchored = true
-				waterPart.CanCollide = true
-				waterPart.Transparency = 1
-				waterPart.CFrame = CFrame.new(0, WATER_Y, 0)
-				waterPart.Parent = workspace
-
-				C.ExWater = RunService.Heartbeat:Connect(function()
-					if not alive() or not waterPart then
-						return
-					end
-					local character = LP.Character
-					local root = character and character:FindFirstChild("HumanoidRootPart")
-					if root then
-						waterPart.CFrame = CFrame.new(root.Position.X, WATER_Y, root.Position.Z)
-					end
-				end)
-			end,
-		})
-
-		local infiniteJump = false
-
-		H.Toggle(move, {
-			Name = L("ex_infjump"),
-			Description = L("ex_infjump_desc"),
-			Flag = "Extras_InfiniteJump",
-			Default = false,
-			Callback = function(state)
-				infiniteJump = state
-			end,
-		})
-
-		H.Disconnect("ExJump")
-		C.ExJump = UIS.JumpRequest:Connect(function()
-			if not infiniteJump or not alive() then
-				return
-			end
-			local humanoid = getHumanoid()
-			if humanoid and humanoid.Health > 0 then
-				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-			end
-		end)
-
-		move:Dropdown({
-			Name = L("ex_time"),
-			Flag = "Extras_Time",
-			Items = { L("ex_time_day"), L("ex_time_night") },
-			Size = 140,
-			Callback = function(option)
-				if option == L("ex_time_night") then
-					Lighting.ClockTime = 0
-				elseif option == L("ex_time_day") then
-					Lighting.ClockTime = 9
-				end
-			end,
-		})
-
-		local shaderSection = page:Section({
-			Name = L("ex_shader_section"),
-			Description = L("ex_shader_section_d"),
-			Icon = "sun",
-			Side = 2,
-		})
-
-		local Shader = {
-			ready = false,
-			index = 0,
-			names = { L("ex_shader_original") },
-			original = {},
-			originalEffects = {},
-			atmoOriginal = {},
-			atmosphere = nil,
-			owned = false,
-			fx = {},
-		}
-		for _, preset in ipairs(SHADER_PRESETS) do
-			table.insert(Shader.names, preset.Name)
-		end
-
-		local function shaderSetup()
-			if Shader.ready then
-				return
-			end
-			Shader.ready = true
-
-			for _, key in ipairs(LIGHT_PROPS) do
-				Shader.original[key] = Lighting[key]
-			end
-			for _, effect in ipairs(Lighting:GetChildren()) do
-				if effect:IsA("PostEffect") and not effect:IsA("BlurEffect") then
-					Shader.originalEffects[effect] = effect.Enabled
-				end
-			end
-
-			local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-			Shader.owned = atmosphere == nil
-			if Shader.owned then
-				atmosphere = Instance.new("Atmosphere")
-				atmosphere.Name = "MysteryShaderAtmosphere"
-			end
-			Shader.atmosphere = atmosphere
-			for _, key in ipairs(ATMO_PROPS) do
-				Shader.atmoOriginal[key] = atmosphere[key]
-			end
-
-			local function make(className, name)
-				local effect = Instance.new(className)
-				effect.Name = name
-				effect.Enabled = false
-				effect.Parent = Lighting
-				return effect
-			end
-			Shader.fx.correction = make("ColorCorrectionEffect", "MysteryShaderColor")
-			Shader.fx.bloom = make("BloomEffect", "MysteryShaderBloom")
-			Shader.fx.rays = make("SunRaysEffect", "MysteryShaderRays")
-		end
-
-		local function shaderRestore()
-			if not Shader.ready then
-				return
-			end
-			for _, effect in pairs(Shader.fx) do
-				effect.Enabled = false
-			end
-			for key, value in pairs(Shader.original) do
-				pcall(function()
-					Lighting[key] = value
-				end)
-			end
-			for effect, enabled in pairs(Shader.originalEffects) do
-				if effect.Parent then
-					effect.Enabled = enabled
-				end
-			end
-			if Shader.owned then
-				Shader.atmosphere.Parent = nil
-			else
-				for key, value in pairs(Shader.atmoOriginal) do
-					Shader.atmosphere[key] = value
-				end
-			end
-		end
-
-		local function shaderApply(preset)
-			local alpha = SHADER_ALPHA
-			local original = Shader.original
-			local atmosphere = Shader.atmosphere
-
-			for effect in pairs(Shader.originalEffects) do
-				if effect.Parent then
-					effect.Enabled = false
-				end
-			end
-
-			local targets = {
-				Brightness = preset.Brightness or 2.2,
-				ExposureCompensation = preset.Exposure or 0,
-				Ambient = preset.Ambient or rgb(91, 97, 109),
-				OutdoorAmbient = preset.Ambient or rgb(125, 133, 148),
-				ColorShift_Top = preset.Top or rgb(0, 0, 0),
-				ColorShift_Bottom = rgb(0, 0, 0),
-				FogColor = preset.Air or rgb(192, 218, 240),
-				FogStart = 0,
-				FogEnd = 100000,
-				EnvironmentDiffuseScale = .8,
-				EnvironmentSpecularScale = .7,
-			}
-			for key, value in pairs(targets) do
-				Lighting[key] = mix(original[key], value, alpha)
-			end
-
-			local delta = (preset.Time - original.ClockTime + 12) % 24 - 12
-			Lighting.ClockTime = (original.ClockTime + delta * alpha) % 24
-			Lighting.GlobalShadows = true
-
-			local fx = Shader.fx
-			fx.correction.TintColor = mix(Color3.new(1, 1, 1), preset.Tint, alpha)
-			fx.correction.Contrast = (preset.Contrast or 0) * alpha
-			fx.correction.Saturation = (preset.Saturation or 0) * alpha
-			fx.correction.Brightness = 0
-			fx.correction.Enabled = true
-
-			fx.bloom.Intensity = (preset.Bloom or .22) * alpha
-			fx.bloom.Size = 28
-			fx.bloom.Threshold = 1.25
-			fx.bloom.Enabled = true
-
-			fx.rays.Intensity = (preset.Rays or .05) * alpha
-			fx.rays.Spread = .75
-			fx.rays.Enabled = fx.rays.Intensity > 0
-
-			local atmoOriginal = Shader.atmoOriginal
-			atmosphere.Density = mix(Shader.owned and 0 or atmoOriginal.Density, preset.Density or .15, alpha)
-			atmosphere.Offset = 0
-			atmosphere.Color = mix(atmoOriginal.Color, preset.Air or rgb(199, 222, 245), alpha)
-			atmosphere.Decay = mix(atmoOriginal.Decay, preset.Air or rgb(133, 153, 184), alpha)
-			atmosphere.Glare = .15 * alpha
-			atmosphere.Haze = (preset.Haze or .7) * alpha
-			atmosphere.Parent = Lighting
-		end
-
-		local shaderDropdown
-
-		local function selectShader(name)
-			local index = table.find(Shader.names, name)
-			if not index or index == Shader.index then
-				return
-			end
-
-			if index == 1 then
-				Shader.index = 1
-				shaderRestore()
-				return
-			end
-
-			local turnedOff = false
-			if Opt.active.effects then
-				pcall(function()
-					effectsToggle:Set(false)
-				end)
-				turnedOff = true
-			end
-			if Opt.active.graphics then
-				pcall(function()
-					graphicsToggle:Set(false)
-				end)
-				turnedOff = true
-			end
-			if turnedOff then
-				H.Notify(L("ex_shader_section"), L("ex_shader_note"), "info")
-			end
-
-			shaderSetup()
-			Shader.index = index
-			shaderApply(SHADER_PRESETS[index - 1])
-		end
-
-		shaderDropdown = shaderSection:Dropdown({
-			Name = L("ex_shader"),
-			Flag = "Extras_Shader",
-			Items = Shader.names,
-			Default = Shader.names[1],
-			Size = 160,
-			Callback = function(option)
-				if type(option) == "string" then
-					selectShader(option)
-				end
-			end,
-		})
-
-		local function stepShader(direction)
-			local current = math.max(Shader.index, 1)
-			local nextIndex = (current - 1 + direction) % #Shader.names + 1
-			local name = Shader.names[nextIndex]
-			selectShader(name)
-			pcall(function()
-				shaderDropdown:Set(name)
-			end)
-		end
-
-		shaderSection:Button({
-			Name = L("ex_shader_prev"),
-			Icon = "chevron-left",
-			Callback = function()
-				stepShader(-1)
-			end,
-		})
-		shaderSection:Button({
-			Name = L("ex_shader_next"),
-			Icon = "chevron-right",
-			Callback = function()
-				stepShader(1)
-			end,
-		})
-
-		task.spawn(function()
-			while alive() do
-				task.wait(1)
-			end
-			pcall(function()
-				shaderRestore()
-				for _, effect in pairs(Shader.fx) do
-					effect:Destroy()
-				end
-				if Shader.owned and Shader.atmosphere then
-					Shader.atmosphere:Destroy()
-				end
-			end)
-		end)
-
-		local playerSection = page:Section({
-			Name = L("ex_player_section"),
-			Description = L("ex_player_section_d"),
-			Icon = "user",
-			Side = 2,
-		})
-
-		local PlayerCfg = {
-			speed = { enabled = false, value = 16, original = nil },
-			jump = { enabled = false, value = 50, original = nil, originalUse = nil },
-			gravity = { enabled = false, value = 196.2, original = nil },
-		}
-
-		local function applyPlayerCfg()
-			if not (PlayerCfg.speed.enabled or PlayerCfg.jump.enabled or PlayerCfg.gravity.enabled) then
-				return
-			end
-			local humanoid = getHumanoid()
-			if humanoid then
-				if PlayerCfg.speed.enabled and humanoid.WalkSpeed ~= PlayerCfg.speed.value then
-					humanoid.WalkSpeed = PlayerCfg.speed.value
-				end
-				if PlayerCfg.jump.enabled then
-					if not humanoid.UseJumpPower then
-						humanoid.UseJumpPower = true
-					end
-					if humanoid.JumpPower ~= PlayerCfg.jump.value then
-						humanoid.JumpPower = PlayerCfg.jump.value
-					end
-				end
-			end
-			if PlayerCfg.gravity.enabled and workspace.Gravity ~= PlayerCfg.gravity.value then
-				workspace.Gravity = PlayerCfg.gravity.value
-			end
-		end
-
-		H.Disconnect("ExPlayerCfg")
-		C.ExPlayerCfg = RunService.Heartbeat:Connect(function()
-			if not alive() then
-				return
-			end
-			pcall(applyPlayerCfg)
-		end)
-
-		playerSection:Textbox({
-			Name = L("ex_speed_input"),
-			Flag = "Extras_SpeedValue",
-			Placeholder = "16",
-			Numeric = true,
-			Finished = true,
-			Callback = function(text)
-				local n = parseInput(text, 0, 1000)
-				if n then
-					PlayerCfg.speed.value = n
-				end
-			end,
-		})
-
-		H.Toggle(playerSection, {
-			Name = L("ex_speed_toggle"),
-			Description = L("ex_speed_desc"),
-			Flag = "Extras_SpeedToggle",
-			Default = false,
-			Callback = function(state)
-				PlayerCfg.speed.enabled = state
-				local humanoid = getHumanoid()
-				if state then
-					PlayerCfg.speed.original = humanoid and humanoid.WalkSpeed or 16
-				elseif humanoid then
-					humanoid.WalkSpeed = PlayerCfg.speed.original or 16
-				end
-			end,
-		})
-
-		playerSection:Textbox({
-			Name = L("ex_jump_input"),
-			Flag = "Extras_JumpValue",
-			Placeholder = "50",
-			Numeric = true,
-			Finished = true,
-			Callback = function(text)
-				local n = parseInput(text, 0, 1000)
-				if n then
-					PlayerCfg.jump.value = n
-				end
-			end,
-		})
-
-		H.Toggle(playerSection, {
-			Name = L("ex_jump_toggle"),
-			Description = L("ex_jump_desc"),
-			Flag = "Extras_JumpToggle",
-			Default = false,
-			Callback = function(state)
-				PlayerCfg.jump.enabled = state
-				local humanoid = getHumanoid()
-				if state then
-					PlayerCfg.jump.original = humanoid and humanoid.JumpPower or 50
-					PlayerCfg.jump.originalUse = humanoid and humanoid.UseJumpPower
-				elseif humanoid then
-					humanoid.JumpPower = PlayerCfg.jump.original or 50
-					if PlayerCfg.jump.originalUse ~= nil then
-						humanoid.UseJumpPower = PlayerCfg.jump.originalUse
-					end
-				end
-			end,
-		})
-
-		playerSection:Textbox({
-			Name = L("ex_gravity_input"),
-			Flag = "Extras_GravityValue",
-			Placeholder = "196.2",
-			Numeric = true,
-			Finished = true,
-			Callback = function(text)
-				local n = parseInput(text, 0, 1000)
-				if n then
-					PlayerCfg.gravity.value = n
-				end
-			end,
-		})
-
-		H.Toggle(playerSection, {
-			Name = L("ex_gravity_toggle"),
-			Description = L("ex_gravity_desc"),
-			Flag = "Extras_GravityToggle",
-			Default = false,
-			Callback = function(state)
-				PlayerCfg.gravity.enabled = state
-				if state then
-					PlayerCfg.gravity.original = workspace.Gravity
-				else
-					workspace.Gravity = PlayerCfg.gravity.original or 196.2
-				end
-			end,
-		})
-
-		local external = page:Section({
-			Name = L("ex_external_section"),
-			Description = L("ex_external_section_d"),
-			Icon = "terminal",
-			Side = 2,
-		})
-
-		local function runExternal(url)
-			task.spawn(function()
-				local ok = pcall(function()
-					loadstring(game:HttpGet(url))()
-				end)
-				if not ok then
-					H.Notify(L("error"), L("ex_external_fail"), "triangle-alert")
-				end
-			end)
-		end
-
-		external:Button({
-			Name = "Infinite Yield",
-			Icon = "terminal",
-			Callback = function()
-				runExternal("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source")
-			end,
-		})
-		external:Button({
-			Name = "Permanent Shiftlock",
-			Icon = "lock",
-			Callback = function()
-				runExternal("https://pastebin.com/raw/CjNsnSDy")
-			end,
-		})
-		external:Button({
-			Name = "All Emotes",
-			Icon = "smile",
-			Callback = function()
-				runExternal("https://raw.githubusercontent.com/7yd7/Hub/refs/heads/Branch/GUIS/Emotes.lua")
-			end,
-		})
-
-		local server = page:Section({
-			Name = L("ex_server_section"),
-			Description = L("ex_server_section_d"),
-			Icon = "server",
-			Side = 2,
-		})
-
-		local ServerSys = {
-			autoReconnect = false,
-			autoReconnectAuto = false,
-			lastTeleport = 0,
-			hopping = false,
-		}
-
-		local function rejoinSameServer()
-			if os.clock() - ServerSys.lastTeleport < 3 then
-				return
-			end
-			ServerSys.lastTeleport = os.clock()
-
-			local ok = pcall(function()
-				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
-			end)
-			if not ok then
-				pcall(function()
-					TeleportService:Teleport(game.PlaceId, LP)
-				end)
-			end
-		end
-
-		local function serverHop(descending)
-			if ServerSys.hopping then
-				return
-			end
-			ServerSys.hopping = true
-
-			task.spawn(function()
-				local ok, result = pcall(function()
-					local url = "https://games.roblox.com/v1/games/" .. game.PlaceId
-						.. "/servers/Public?sortOrder=" .. (descending and "Desc" or "Asc")
-						.. "&limit=100"
-					return HttpService:JSONDecode(game:HttpGet(url))
-				end)
-
-				local best = nil
-				if ok and type(result) == "table" and type(result.data) == "table" then
-					for _, info in ipairs(result.data) do
-						local playing = tonumber(info.playing)
-						local maxPlayers = tonumber(info.maxPlayers)
-
-						if info.id ~= game.JobId and playing and maxPlayers and playing < maxPlayers then
-							if not best
-								or (descending and playing > best.playing)
-								or (not descending and playing < best.playing) then
-								best = { id = info.id, playing = playing }
-							end
-						end
-					end
-				end
-
-				if best then
-					H.Notify(L("ex_server_section"), L("ex_server_joining", tostring(best.playing)), "server")
-					pcall(function()
-						TeleportService:TeleportToPlaceInstance(game.PlaceId, best.id, LP)
-					end)
-				else
-					H.Notify(L("ex_server_section"), L("ex_server_none"), "triangle-alert")
-				end
-
-				task.wait(3)
-				ServerSys.hopping = false
-			end)
-		end
-
-		H.Toggle(server, {
-			Name = L("ex_server_autoreconnect"),
-			Description = L("ex_server_autoreconnect_desc"),
-			Flag = "Extras_AutoReconnect",
-			Default = false,
-			Callback = function(state)
-				ServerSys.autoReconnect = state
-				H.Disconnect("ExErrorMsg")
-				if state then
-					C.ExErrorMsg = GuiService.ErrorMessageChanged:Connect(function()
-						if ServerSys.autoReconnect and alive() then
-							rejoinSameServer()
-						end
-					end)
-				end
-			end,
-		})
-
-		H.Toggle(server, {
-			Name = L("ex_server_autoreconnect_auto"),
-			Description = L("ex_server_autoreconnect_auto_desc"),
-			Flag = "Extras_AutoReconnectAdvanced",
-			Default = false,
-			Callback = function(state)
-				ServerSys.autoReconnectAuto = state
-				H.Disconnect("ExAncestry")
-				H.Disconnect("ExPrompt")
-
-				if state then
-					C.ExAncestry = LP.AncestryChanged:Connect(function(_, parent)
-						if not parent and ServerSys.autoReconnectAuto then
-							rejoinSameServer()
-						end
-					end)
-
-					task.spawn(function()
-						pcall(function()
-							local gui = CoreGui:WaitForChild("RobloxPromptGui", 5)
-							local overlay = gui and gui:WaitForChild("promptOverlay", 5)
-							if overlay and ServerSys.autoReconnectAuto and alive() then
-								H.Disconnect("ExPrompt")
-								C.ExPrompt = overlay.ChildAdded:Connect(function(child)
-									if child.Name == "ErrorPrompt" and ServerSys.autoReconnectAuto and alive() then
-										rejoinSameServer()
-									end
-								end)
-							end
-						end)
-					end)
-				end
-			end,
-		})
-
-		server:Button({
-			Name = L("ex_server_hop_low"),
-			Description = L("ex_server_hop_low_desc"),
-			Icon = "arrow-down",
-			Callback = function()
-				serverHop(false)
-			end,
-		})
-		server:Button({
-			Name = L("ex_server_hop_full"),
-			Description = L("ex_server_hop_full_desc"),
-			Icon = "arrow-up",
-			Callback = function()
-				serverHop(true)
-			end,
-		})
-		server:Button({
-			Name = L("ex_server_rejoin"),
-			Icon = "refresh-cw",
-			Callback = rejoinSameServer,
-		})
-	end
+	Tabs.Extras = function(page, window, library) end
 end
 
 do
@@ -2268,18 +374,21 @@ do
 end
 
 do
-	local THEMES = { "Default", "Purple", "Blue", "Red", "Green", "Dark" }
-
 	local function configsFolder(library)
 		return library.Folders and library.Folders.Configs
 	end
 
 	local function configPath(library, name)
 		local folder = configsFolder(library)
-		if not folder or name == "" then
+		if not folder or not name or name == "" then
 			return nil
 		end
 		return folder .. "/" .. name .. ".json"
+	end
+
+	local function autoloadPath(library)
+		local folder = configsFolder(library)
+		return folder and (folder .. "/autoload.txt") or nil
 	end
 
 	local function languageCode(value)
@@ -2303,6 +412,65 @@ do
 	end
 
 	Tabs.Settings = function(page, window, library)
+		local selected
+		local list
+		local newName
+		local autoloadToggle
+
+		local function refresh()
+			pcall(function()
+				window:RefreshConfigsList(list)
+			end)
+		end
+
+		local function requireFS()
+			if not HasFS or not writefile then
+				H.Notify(L("tab_settings"), L("set_no_fs"), "alert-circle")
+				return false
+			end
+			return true
+		end
+
+		local function ensureConfigFolder()
+			local folder = configsFolder(library)
+			if folder and isfolder and makefolder and not isfolder(folder) then
+				pcall(makefolder, folder)
+			end
+		end
+
+		local function currentAutoload()
+			local path = autoloadPath(library)
+			if not HasFS or not path or not isfile(path) then
+				return nil
+			end
+			local ok, data = pcall(readfile, path)
+			if not ok or not data then
+				return nil
+			end
+			data = data:gsub("%s", "")
+			data = data:gsub("%.json$", "")
+			return data ~= "" and data or nil
+		end
+
+		local function saveConfig(name, silent)
+			local path = configPath(library, name)
+			if not path then
+				return false
+			end
+			ensureConfigFolder()
+			local ok = pcall(function()
+				writefile(path, library:GetConfig())
+			end)
+			if not silent then
+				if ok then
+					H.Notify(L("set_config_title"), L("set_saved", name), "check")
+				else
+					H.Notify(L("tab_settings"), L("set_cant_save"), "alert-circle")
+				end
+			end
+			return ok
+		end
+
 		local lang = page:Section({
 			Name = L("set_language_section"),
 			Description = L("set_language_desc"),
@@ -2320,11 +488,7 @@ do
 					return
 				end
 				local code = languageCode(value)
-				if code == "auto" then
-					writeFile("Language.txt", "")
-				else
-					writeFile("Language.txt", code)
-				end
+				writeFile("Language.txt", code == "auto" and "" or code)
 				if detectLanguage() ~= Language then
 					task.defer(function()
 						task.wait(0.15)
@@ -2334,48 +498,10 @@ do
 			end,
 		})
 
-		local look = page:Section({
-			Name = L("set_appearance"),
-			Description = L("set_theme_desc"),
-			Icon = "palette",
-			Side = 1,
-		})
-		look:Dropdown({
-			Name = L("set_theme"),
-			Flag = "Settings_Theme",
-			Items = THEMES,
-			Default = "Default",
-			Size = 140,
-			Callback = function(value)
-				pcall(function()
-					if library.SetTheme then
-						library:SetTheme(value)
-					elseif window.SetTheme then
-						window:SetTheme(value)
-					end
-				end)
-			end,
-		})
-		look:Toggle({
-			Name = L("set_transparency"),
-			Description = L("set_transparency_d"),
-			Flag = "Settings_Transparency",
-			Default = false,
-			Callback = function(on)
-				pcall(function()
-					if library.SetTransparency then
-						library:SetTransparency(on and 0.25 or 0)
-					elseif window.SetTransparency then
-						window:SetTransparency(on and 0.25 or 0)
-					end
-				end)
-			end,
-		})
-
 		local hub = page:Section({
 			Name = L("set_hub_section"),
-			Description = L("set_notifications_desc"),
-			Icon = "bell",
+			Description = L("set_hub_desc"),
+			Icon = "sliders-horizontal",
 			Side = 1,
 		})
 		hub:Toggle({
@@ -2387,38 +513,51 @@ do
 				V.NotifyOff = not on
 			end,
 		})
-		hub:Textbox({
-			Name = L("set_menukey"),
-			Flag = "Settings_MenuKey",
-			Placeholder = L("set_menukey_ph"),
-			Finished = true,
+		hub:Slider({
+			Name = L("set_transparency"),
+			Flag = "Settings_Transparency",
+			Min = 0,
+			Max = 0.8,
+			Default = 0.16,
+			Decimals = 0.01,
 			Callback = function(value)
-				value = tostring(value or ""):gsub("%s", "")
-				if value == "" then
-					return
-				end
-				local ok, key = pcall(function()
-					return Enum.KeyCode[value:sub(1, 1):upper() .. value:sub(2)]
-				end)
-				if not ok or not key then
-					ok, key = pcall(function()
-						return Enum.KeyCode[value]
-					end)
-				end
-				if not ok or not key then
-					H.Notify(L("tab_settings"), L("set_menukey_invalid"), "alert-circle")
+				if not St.Ready then
 					return
 				end
 				pcall(function()
-					if library.SetOpenKey then
-						library:SetOpenKey(key)
-					elseif library.SetMenuKey then
-						library:SetMenuKey(key)
-					else
-						library.OpenKey = key
+					window:SetTransparency(value)
+				end)
+			end,
+		})
+		hub:Toggle({
+			Name = L("set_antiafk"),
+			Description = L("set_antiafk_desc"),
+			Flag = "Settings_AntiAfk",
+			Default = false,
+			Callback = function(on)
+				H.Disconnect("AntiAfk")
+				if not on then
+					return
+				end
+				C.AntiAfk = LP.Idled:Connect(function()
+					pcall(function()
+						VirtualUser:CaptureController()
+						VirtualUser:ClickButton2(Vector2.new())
+					end)
+				end)
+			end,
+		})
+		hub:Toggle({
+			Name = L("set_keybindlist"),
+			Description = L("set_keybindlist_desc"),
+			Flag = "Settings_KeybindList",
+			Default = true,
+			Callback = function(on)
+				pcall(function()
+					if R.App and R.App.KeybindList then
+						R.App.KeybindList:SetVisibility(on)
 					end
 				end)
-				H.Notify(L("tab_settings"), L("set_menukey_set", key.Name), "check")
 			end,
 		})
 		hub:Textbox({
@@ -2461,6 +600,20 @@ do
 			end,
 		})
 		hub:Button({
+			Name = L("set_rejoin"),
+			Description = L("set_rejoin_desc"),
+			Icon = "refresh-cw",
+			Callback = function()
+				pcall(function()
+					if #Players:GetPlayers() <= 1 then
+						TeleportService:Teleport(game.PlaceId, LP)
+					else
+						TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+					end
+				end)
+			end,
+		})
+		hub:Button({
 			Name = L("set_panic"),
 			Description = L("set_panic_desc"),
 			Icon = "power-off",
@@ -2476,61 +629,32 @@ do
 
 		local cfg = page:Section({
 			Name = L("set_configuration"),
-			Description = L("set_autosave_desc"),
+			Description = L("set_config_desc"),
 			Icon = "save",
 			Side = 2,
 		})
 
-		local selected
-
-		local list = cfg:Listbox({
+		list = cfg:Listbox({
 			Name = L("set_select_config"),
-			Flag = "Settings_ConfigList",
 			Items = {},
 			Size = 120,
 			Callback = function(value)
 				selected = value and tostring(value):gsub("%.json$", "") or nil
+				-- si el autoload está activo, sigue a la config seleccionada
+				if St.Ready and HasFS and selected and autoloadToggle and autoloadToggle:Get() then
+					local path = autoloadPath(library)
+					if path then
+						pcall(writefile, path, selected .. ".json")
+					end
+				end
 			end,
 		})
 		window.ConfigsList = list
 
-		local function refresh()
-			pcall(function()
-				window:RefreshConfigsList(list)
-			end)
-		end
-
-		local newName = cfg:Textbox({
+		newName = cfg:Textbox({
 			Name = L("set_new_config"),
-			Flag = "Settings_NewConfigName",
 			Placeholder = L("set_new_config_ph"),
 		})
-
-		local function requireFS()
-			if not HasFS or not writefile then
-				H.Notify(L("tab_settings"), L("set_no_fs"), "alert-circle")
-				return false
-			end
-			return true
-		end
-
-		local function saveConfig(name, silent)
-			local path = configPath(library, name)
-			if not path then
-				return false
-			end
-			local ok = pcall(function()
-				writefile(path, library:GetConfig())
-			end)
-			if not silent then
-				if ok then
-					H.Notify(L("set_config_title"), L("set_saved", name), "check")
-				else
-					H.Notify(L("tab_settings"), L("set_cant_save"), "alert-circle")
-				end
-			end
-			return ok
-		end
 
 		cfg:Button({
 			Name = L("set_create_config"),
@@ -2548,6 +672,12 @@ do
 				if saveConfig(name, true) then
 					selected = name
 					refresh()
+					pcall(function()
+						list:Set(name .. ".json")
+					end)
+					pcall(function()
+						newName:Set("")
+					end)
 					H.Notify(L("set_config_title"), L("set_created", name), "check")
 				else
 					H.Notify(L("tab_settings"), L("set_cant_save"), "alert-circle")
@@ -2606,6 +736,11 @@ do
 				local path = configPath(library, selected)
 				if path and isfile(path) and delfile then
 					pcall(delfile, path)
+					if currentAutoload() == selected then
+						pcall(function()
+							autoloadToggle:Set(false)
+						end)
+					end
 					H.Notify(L("set_config_title"), L("set_deleted", selected), "check")
 					selected = nil
 				end
@@ -2643,7 +778,7 @@ do
 			end,
 		})
 
-		cfg:Toggle({
+		autoloadToggle = cfg:Toggle({
 			Name = L("set_autoload"),
 			Description = L("set_autoload_desc"),
 			Flag = "Settings_Autoload",
@@ -2652,16 +787,21 @@ do
 				if not St.Ready or not HasFS then
 					return
 				end
-				local folder = configsFolder(library)
-				if not folder then
+				local path = autoloadPath(library)
+				if not path then
 					return
 				end
-				local path = folder .. "/autoload.txt"
 				if on then
 					if not selected then
 						H.Notify(L("tab_settings"), L("set_select_first"), "alert-circle")
+						task.defer(function()
+							pcall(function()
+								autoloadToggle:Set(false)
+							end)
+						end)
 						return
 					end
+					ensureConfigFolder()
 					pcall(writefile, path, selected .. ".json")
 				elseif isfile(path) and delfile then
 					pcall(delfile, path)
@@ -2680,6 +820,17 @@ do
 		})
 
 		refresh()
+
+		local auto = currentAutoload()
+		if auto then
+			selected = auto
+			pcall(function()
+				list:Set(auto .. ".json")
+			end)
+			pcall(function()
+				autoloadToggle:Set(true)
+			end)
+		end
 	end
 end
 
@@ -2758,7 +909,7 @@ local function launch()
 				{ Name = L("tab_killer"), Icon = "skull", SubTitle = L("tab_killer_d"), Build = Tabs.Killer },
 				{ Name = L("tab_teleport"), Icon = "navigation", SubTitle = L("tab_teleport_d"), Build = Tabs.Teleport },
 			} },
-			{ Name = L("sec_library"), Open = false, Tabs = {
+			{ Name = L("sec_library"), Open = true, Tabs = {
 				{ Name = L("tab_settings"), Icon = "sliders-horizontal", SubTitle = L("tab_settings_d"), Build = Tabs.Settings },
 			} },
 		},
@@ -2774,7 +925,6 @@ local function launch()
 	})
 
 	St.Ready = true
-    H.AntiAFK()
 	H.Notify(L("loaded"), L("loaded_d"), "check")
 
 	task.delay(1, function()
