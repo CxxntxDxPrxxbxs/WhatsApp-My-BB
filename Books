@@ -78,13 +78,33 @@ local Strings = {
 		tab_teleport_d = "Arrive faster",
 		tab_settings_d = "Language & configs",
 
+		sec_autofights = "Automatic fights",
+		sec_autofights_desc = "Join and win brawls automatically",
+		farm_autojoin = "Auto join brawls",
+		farm_autojoin_desc = "Accepts the brawl prompt automatically",
+		farm_autowin = "Auto win brawls",
+		farm_autowin_desc = "Teleports to enemies and punches them until the brawl ends",
+		farm_stats = "Session stats",
+		farm_won = "Brawls won: %d",
+		farm_played = "Brawls played: %d",
+		farm_status = "Status: %s",
+		farm_status_idle = "Waiting for a brawl",
+		farm_status_waiting = "Brawl starting",
+		farm_status_fighting = "Fighting",
+
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
 		set_language = "Language",
 		set_lang_auto = "Auto",
-
+		set_hub_desc = "General hub options",
+		set_config_desc = "Save, load and auto-load your settings",
+		set_antiafk = "Anti AFK",
+		set_antiafk_desc = "Prevents getting kicked for being idle",
+		set_keybindlist = "Keybind list",
+		set_keybindlist_desc = "Show or hide the keybind list",
+		set_rejoin = "Rejoin server",
+		set_rejoin_desc = "Rejoins the current server",
 		set_transparency = "Transparency",
-
 		set_configuration = "Configuration",
 		set_autosave = "Auto Save",
 		set_autosave_desc = "Saves the current config every 5 seconds",
@@ -107,7 +127,6 @@ local Strings = {
 		set_cant_save = "Could not save.",
 		set_cant_load = "Could not load.",
 		set_no_fs = "Your executor doesn't support the file system.",
-
 		set_hub_section = "Hub",
 		set_notifications = "Notifications",
 		set_notifications_desc = "Show or hide the hub's pop-up notifications",
@@ -163,13 +182,33 @@ local Strings = {
 		tab_teleport_d = "Llegar más rápido",
 		tab_settings_d = "Idioma y configs",
 
+		sec_autofights = "Peleas automáticas",
+		sec_autofights_desc = "Únete y gana brawls automáticamente",
+		farm_autojoin = "Auto unirse a brawls",
+		farm_autojoin_desc = "Acepta el aviso de brawl automáticamente",
+		farm_autowin = "Auto ganar brawls",
+		farm_autowin_desc = "Se teletransporta a los enemigos y los golpea hasta que termine el brawl",
+		farm_stats = "Estadísticas de la sesión",
+		farm_won = "Brawls ganados: %d",
+		farm_played = "Brawls jugados: %d",
+		farm_status = "Estado: %s",
+		farm_status_idle = "Esperando un brawl",
+		farm_status_waiting = "Brawl iniciando",
+		farm_status_fighting = "Peleando",
+
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
 		set_language = "Idioma",
 		set_lang_auto = "Automático",
-
+		set_hub_desc = "Opciones generales del hub",
+		set_config_desc = "Guarda, carga y autocarga tus ajustes",
+		set_antiafk = "Anti AFK",
+		set_antiafk_desc = "Evita que te kickeen por inactividad",
+		set_keybindlist = "Lista de keybinds",
+		set_keybindlist_desc = "Muestra u oculta la lista de keybinds",
+		set_rejoin = "Reentrar al servidor",
+		set_rejoin_desc = "Vuelve a entrar al servidor actual",
 		set_transparency = "Transparencia",
-
 		set_configuration = "Configuración",
 		set_autosave = "Autoguardado",
 		set_autosave_desc = "Guarda la config actual cada 5 segundos",
@@ -192,7 +231,6 @@ local Strings = {
 		set_cant_save = "No se pudo guardar.",
 		set_cant_load = "No se pudo cargar.",
 		set_no_fs = "Tu executor no soporta el sistema de archivos.",
-
 		set_hub_section = "Hub",
 		set_notifications = "Notificaciones",
 		set_notifications_desc = "Muestra u oculta las notificaciones emergentes del hub",
@@ -338,7 +376,324 @@ end
 local Tabs = {}
 
 do
-	Tabs.Farm = function(page, window, library) end
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+	local BRAWL_JOIN_DELAY = 0.75
+	local BRAWL_ATTACK_TIMEOUT = 8
+
+	local Brawl = nil
+	local Stats = { won = 0, played = 0, status = "idle" }
+
+	local function getBrawl()
+		if Brawl and Brawl.Parent then
+			return Brawl
+		end
+		local node = ReplicatedStorage
+		for _, name in ipairs({ "shared", "state", "Brawl" }) do
+			node = node and node:FindFirstChild(name)
+		end
+		Brawl = node
+		return Brawl
+	end
+
+	local function getCharacter(player)
+		local character = player.Character
+		if not character or not character.Parent then
+			return nil
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if not humanoid or not root or humanoid.Health <= 0 then
+			return nil
+		end
+		return character, humanoid, root
+	end
+
+	local function getPunch()
+		local character = LP.Character
+		local punch = character and character:FindFirstChild("Punch")
+		if punch then
+			return punch
+		end
+		local backpack = LP:FindFirstChild("Backpack")
+		return backpack and backpack:FindFirstChild("Punch")
+	end
+
+	local function equipPunch()
+		local character, humanoid = getCharacter(LP)
+		if not character then
+			return nil
+		end
+		local punch = getPunch()
+		if punch and punch.Parent ~= character then
+			pcall(humanoid.EquipTool, humanoid, punch)
+		end
+		return punch
+	end
+
+	local function isBrawler(player)
+		local character, humanoid, root = getCharacter(player)
+		if not character
+			or character:GetAttribute("LastMapCFrame") == nil
+			or character:GetAttribute("InBattle") ~= true then
+			return false
+		end
+		return true, character, humanoid, root
+	end
+
+	local function getGameGui()
+		local pg = LP:FindFirstChild("PlayerGui")
+		return pg and pg:FindFirstChild("gameGui")
+	end
+
+	local function brawlChoice(gameGui)
+		local menu = gameGui:FindFirstChild("baseChoiceMenu")
+		local text = menu and menu:FindFirstChild("Text", true)
+		if menu and menu.Visible and text
+			and string.find(string.lower(text.Text), "brawl", 1, true) then
+			local buttons = menu:FindFirstChild("Buttons", true)
+			return buttons and buttons:FindFirstChild("yesButton") or true
+		end
+		return nil
+	end
+
+	local function legacyChoice(gameGui)
+		local prompt = gameGui:FindFirstChild("brawlJoinLabel")
+		if prompt and prompt.Visible then
+			return prompt:FindFirstChild("yesButton") or true
+		end
+		return nil
+	end
+
+	local function isBrawlPromptVisible()
+		local gui = getGameGui()
+		if not gui then
+			return false
+		end
+		return (brawlChoice(gui) or legacyChoice(gui)) ~= nil
+	end
+
+	local function clickBrawlYes()
+		local gui = getGameGui()
+		if not gui then
+			return false
+		end
+		local yes = brawlChoice(gui) or legacyChoice(gui)
+		if typeof(yes) == "Instance" and yes:IsA("GuiButton") and firesignal then
+			pcall(function()
+				firesignal(yes.Activated)
+			end)
+			return true
+		end
+		return false
+	end
+
+	local function attackPlayer(player, brawl)
+		local started = os.clock()
+		local nextAttack = 0
+
+		while V.AutoWinBrawls and os.clock() - started < BRAWL_ATTACK_TIMEOUT do
+			local localCharacter, _, localRoot = getCharacter(LP)
+			local valid, _, _, targetRoot = isBrawler(player)
+
+			if not localCharacter or not valid or brawl:GetAttribute("BrawlStarted") ~= true then
+				break
+			end
+			if localCharacter:GetAttribute("InBattle") ~= true then
+				break
+			end
+
+			localRoot.AssemblyLinearVelocity = targetRoot.AssemblyLinearVelocity
+			localRoot.AssemblyAngularVelocity = Vector3.zero
+			localRoot.CFrame = targetRoot.CFrame * CFrame.new(0, 0, 0.35)
+
+			local now = os.clock()
+			if now >= nextAttack then
+				local punch = equipPunch()
+				if punch then
+					local attackTime = punch:FindFirstChild("attackTime")
+					nextAttack = now + (attackTime and math.max(0.1, attackTime.Value) or 0.35)
+					pcall(punch.Activate, punch)
+				else
+					nextAttack = now + 0.35
+				end
+			end
+
+			RunService.Heartbeat:Wait()
+		end
+	end
+
+	local function makeLabel(section, text)
+		for _, method in ipairs({ "Label", "Paragraph", "Text" }) do
+			local ok, obj = pcall(function()
+				return section[method](section, { Name = text, Title = text, Text = text, Description = "" })
+			end)
+			if ok and obj then
+				return obj
+			end
+		end
+		return nil
+	end
+
+	local function setLabel(label, text)
+		if not label then
+			return
+		end
+		for _, method in ipairs({ "Set", "SetText", "SetName", "SetTitle" }) do
+			if type(label[method]) == "function" then
+				if pcall(label[method], label, text) then
+					return
+				end
+			end
+		end
+	end
+
+	Tabs.Farm = function(page, window, library)
+		local sec = page:Section({
+			Name = L("sec_autofights"),
+			Description = L("sec_autofights_desc"),
+			Icon = "swords",
+			Side = 1,
+		})
+
+		H.Toggle(sec, {
+			Name = L("farm_autojoin"),
+			Description = L("farm_autojoin_desc"),
+			Flag = "Farm_AutoJoinBrawls",
+			Default = false,
+			Callback = function(on)
+				V.AutoJoinBrawls = on
+			end,
+		})
+
+		H.Toggle(sec, {
+			Name = L("farm_autowin"),
+			Description = L("farm_autowin_desc"),
+			Flag = "Farm_AutoWinBrawls",
+			Default = false,
+			Callback = function(on)
+				V.AutoWinBrawls = on
+			end,
+		})
+
+		sec:Divider({ Title = L("farm_stats") })
+
+		local wonLabel = makeLabel(sec, L("farm_won", 0))
+		local playedLabel = makeLabel(sec, L("farm_played", 0))
+		local statusLabel = makeLabel(sec, L("farm_status", L("farm_status_idle")))
+
+		local function refreshLabels()
+			setLabel(wonLabel, L("farm_won", Stats.won))
+			setLabel(playedLabel, L("farm_played", Stats.played))
+			setLabel(statusLabel, L("farm_status", L("farm_status_" .. Stats.status)))
+		end
+
+		local gen = MH.Gen
+
+		task.spawn(function()
+			local promptShownAt, lastJoinAttempt = nil, 0
+			while MH.Gen == gen do
+				task.wait(0.2)
+				local brawl = getBrawl()
+				if brawl and (V.AutoJoinBrawls or V.AutoWinBrawls) then
+					pcall(function()
+						local character = LP.Character
+						local inProgress = brawl:GetAttribute("BrawlInProgress") == true
+						local started = brawl:GetAttribute("BrawlStarted") == true
+						local joined = character and character:GetAttribute("LastMapCFrame") ~= nil
+
+						if inProgress and not started and not joined and getCharacter(LP) then
+							if isBrawlPromptVisible() then
+								promptShownAt = promptShownAt or os.clock()
+								local now = os.clock()
+								if now - promptShownAt >= BRAWL_JOIN_DELAY
+									and now - lastJoinAttempt >= BRAWL_JOIN_DELAY then
+									lastJoinAttempt = now
+									clickBrawlYes()
+								end
+							else
+								promptShownAt = nil
+							end
+						else
+							promptShownAt = nil
+						end
+					end)
+				else
+					promptShownAt = nil
+				end
+			end
+		end)
+
+		task.spawn(function()
+			while MH.Gen == gen do
+				task.wait(0.2)
+				local brawl = getBrawl()
+				if brawl and V.AutoWinBrawls then
+					pcall(function()
+						local character = getCharacter(LP)
+						if not character then
+							return
+						end
+						local inProgress = brawl:GetAttribute("BrawlInProgress") == true
+						local started = brawl:GetAttribute("BrawlStarted") == true
+						local joined = character:GetAttribute("LastMapCFrame") ~= nil
+
+						if inProgress and started and joined and character:GetAttribute("InBattle") == true then
+							equipPunch()
+							for _, player in ipairs(Players:GetPlayers()) do
+								if not V.AutoWinBrawls or MH.Gen ~= gen then
+									break
+								end
+								if player ~= LP and isBrawler(player) then
+									attackPlayer(player, brawl)
+								end
+							end
+						end
+					end)
+				end
+			end
+		end)
+
+		task.spawn(function()
+			local wasIn, lastGood = false, false
+			while MH.Gen == gen do
+				task.wait(0.1)
+				local brawl = getBrawl()
+				if brawl then
+					pcall(function()
+						local inProgress = brawl:GetAttribute("BrawlInProgress") == true
+						local started = brawl:GetAttribute("BrawlStarted") == true
+						local character = LP.Character
+						local joined = character and character:GetAttribute("LastMapCFrame") ~= nil
+						local inFight = inProgress and started and joined
+
+						if inFight then
+							wasIn = true
+							local alive = getCharacter(LP) ~= nil
+							lastGood = alive and character:GetAttribute("InBattle") == true
+							Stats.status = "fighting"
+						elseif inProgress and joined then
+							Stats.status = "waiting"
+						elseif inProgress then
+							Stats.status = "waiting"
+						else
+							Stats.status = "idle"
+						end
+
+						if wasIn and not (inProgress and started) then
+							Stats.played = Stats.played + 1
+							if lastGood then
+								Stats.won = Stats.won + 1
+							end
+							wasIn, lastGood = false, false
+						end
+
+						refreshLabels()
+					end)
+				end
+			end
+		end)
+	end
 end
 
 do
@@ -477,6 +832,7 @@ do
 			Icon = "globe",
 			Side = 1,
 		})
+
 		lang:Dropdown({
 			Name = L("set_language"),
 			Flag = "Settings_Language",
@@ -504,6 +860,7 @@ do
 			Icon = "sliders-horizontal",
 			Side = 1,
 		})
+
 		hub:Toggle({
 			Name = L("set_notifications"),
 			Description = L("set_notifications_desc"),
@@ -513,6 +870,7 @@ do
 				V.NotifyOff = not on
 			end,
 		})
+
 		hub:Slider({
 			Name = L("set_transparency"),
 			Flag = "Settings_Transparency",
@@ -529,24 +887,30 @@ do
 				end)
 			end,
 		})
+
+		local function setAntiAfk(on)
+			H.Disconnect("AntiAfk")
+			if not on then
+				return
+			end
+			C.AntiAfk = LP.Idled:Connect(function()
+				pcall(function()
+					VirtualUser:CaptureController()
+					VirtualUser:ClickButton2(Vector2.new())
+				end)
+			end)
+		end
+
+		setAntiAfk(true)
+
 		hub:Toggle({
 			Name = L("set_antiafk"),
 			Description = L("set_antiafk_desc"),
 			Flag = "Settings_AntiAfk",
-			Default = false,
-			Callback = function(on)
-				H.Disconnect("AntiAfk")
-				if not on then
-					return
-				end
-				C.AntiAfk = LP.Idled:Connect(function()
-					pcall(function()
-						VirtualUser:CaptureController()
-						VirtualUser:ClickButton2(Vector2.new())
-					end)
-				end)
-			end,
+			Default = true,
+			Callback = setAntiAfk,
 		})
+
 		hub:Toggle({
 			Name = L("set_keybindlist"),
 			Description = L("set_keybindlist_desc"),
@@ -560,6 +924,7 @@ do
 				end)
 			end,
 		})
+
 		hub:Textbox({
 			Name = L("set_fpscap"),
 			Description = L("set_fpscap_desc"),
@@ -579,6 +944,7 @@ do
 				pcall(setfpscap, math.clamp(math.floor(n), 1, 999))
 			end,
 		})
+
 		hub:Toggle({
 			Name = L("set_requeue"),
 			Description = L("set_requeue_desc"),
@@ -599,6 +965,7 @@ do
 				pcall(queue_on_teleport, ('loadstring(game:HttpGet("%s"))()'):format(Config.LoaderUrl))
 			end,
 		})
+
 		hub:Button({
 			Name = L("set_rejoin"),
 			Description = L("set_rejoin_desc"),
@@ -613,6 +980,7 @@ do
 				end)
 			end,
 		})
+
 		hub:Button({
 			Name = L("set_panic"),
 			Description = L("set_panic_desc"),
@@ -640,7 +1008,6 @@ do
 			Size = 120,
 			Callback = function(value)
 				selected = value and tostring(value):gsub("%.json$", "") or nil
-				-- si el autoload está activo, sigue a la config seleccionada
 				if St.Ready and HasFS and selected and autoloadToggle and autoloadToggle:Get() then
 					local path = autoloadPath(library)
 					if path then
@@ -684,6 +1051,7 @@ do
 				end
 			end,
 		})
+
 		cfg:Button({
 			Name = L("set_save_config"),
 			Icon = "save",
@@ -698,6 +1066,7 @@ do
 				saveConfig(selected)
 			end,
 		})
+
 		cfg:Button({
 			Name = L("set_load_config"),
 			Icon = "download",
@@ -722,6 +1091,7 @@ do
 				end
 			end,
 		})
+
 		cfg:Button({
 			Name = L("set_delete_config"),
 			Icon = "trash-2",
@@ -747,6 +1117,7 @@ do
 				refresh()
 			end,
 		})
+
 		cfg:Button({
 			Name = L("set_refresh"),
 			Icon = "refresh-cw",
@@ -810,6 +1181,7 @@ do
 		})
 
 		cfg:Divider({ Title = L("set_danger") })
+
 		cfg:Button({
 			Name = L("set_unload"),
 			Description = L("set_unload_desc"),
