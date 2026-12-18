@@ -2,209 +2,64 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local LP = Players.LocalPlayer
 
-local KEYS = { "brawl", "win", "kill", "fight", "battle", "stat", "data", "score", "streak" }
-local SKIP = { Backpack = true, PlayerGui = true, PlayerScripts = true, StarterGear = true }
+local TU_NUMERO = 17000 -- pon aquí tu cantidad aproximada de brawls
+local TOLERANCIA = 2000
 
-if getgenv().BrawlScanStop then
-	pcall(getgenv().BrawlScanStop)
-end
+local function log(...) print("[StatFinder]", ...) end
 
-local out, conns = {}, {}
-
-local function log(...)
-	local parts = table.pack(...)
-	for i = 1, parts.n do
-		parts[i] = tostring(parts[i])
-	end
-	local line = table.concat(parts, " ")
-	out[#out + 1] = line
-	print(line)
-end
-
-local function matches(name)
-	name = string.lower(tostring(name))
-	for _, k in ipairs(KEYS) do
-		if string.find(name, k, 1, true) then
-			return true
-		end
-	end
-	return false
-end
-
-local function logAttrs(inst, indent)
-	for k, v in pairs(inst:GetAttributes()) do
-		log(indent .. "[attr]", k, "=", v, "(" .. typeof(v) .. ")")
-	end
-end
-
-local function dump(inst, depth, maxDepth)
-	local indent = string.rep("  ", depth)
-	local value = inst:IsA("ValueBase") and (" = " .. tostring(inst.Value)) or ""
-	log(indent .. inst.Name, "<" .. inst.ClassName .. ">" .. value)
-	logAttrs(inst, indent .. "  ")
-	if depth < maxDepth then
-		for _, child in ipairs(inst:GetChildren()) do
-			dump(child, depth + 1, maxDepth)
-		end
-	end
-end
-
-local function connect(signal, fn)
-	local ok, c = pcall(function()
-		return signal:Connect(fn)
+local function watch(inst, label)
+	inst:GetPropertyChangedSignal("Value"):Connect(function()
+		log("CAMBIÓ:", label, "->", tostring(inst.Value))
 	end)
-	if ok and c then
-		conns[#conns + 1] = c
+end
+
+local function esCandidato(name, value)
+	local n = string.lower(name)
+	if n:find("brawl") or n:find("fight") or n:find("battle") or n:find("win") then
+		return true
 	end
+	return type(value) == "number" and math.abs(value - TU_NUMERO) <= TOLERANCIA
 end
 
-local function watch(inst)
-	connect(inst.AttributeChanged, function(name)
-		log("[ATTR CHANGE]", inst:GetFullName(), name, "=", inst:GetAttribute(name))
-	end)
-	if inst:IsA("ValueBase") then
-		connect(inst.Changed, function(v)
-			log("[VALUE CHANGE]", inst:GetFullName(), "=", v)
-		end)
-	end
-end
-
-log("===== BRAWL SCAN =====")
-log("GameId:", game.GameId, "PlaceId:", game.PlaceId, "Player:", LP.Name)
-
-log("\n--- LocalPlayer (attributes) ---")
-logAttrs(LP, "  ")
-
-log("\n--- leaderstats ---")
-local ls = LP:FindFirstChild("leaderstats")
-if ls then
-	dump(ls, 0, 2)
-else
-	log("  (no existe leaderstats)")
-end
-
-log("\n--- Datos del jugador (carpetas/valores dentro de LocalPlayer) ---")
-for _, child in ipairs(LP:GetChildren()) do
-	if not SKIP[child.Name] and child.Name ~= "leaderstats" then
-		dump(child, 0, 3)
-	end
-end
-
-log("\n--- Nodo ReplicatedStorage.shared.state.Brawl ---")
-local node = RS
-for _, name in ipairs({ "shared", "state", "Brawl" }) do
-	node = node and node:FindFirstChild(name)
-end
-if node then
-	dump(node, 0, 3)
-else
-	log("  (no encontrado)")
-end
-
-log("\n--- ReplicatedStorage: instancias con nombre relacionado ---")
-for _, d in ipairs(RS:GetDescendants()) do
-	if matches(d.Name) then
-		local v = d:IsA("ValueBase") and (" = " .. tostring(d.Value)) or ""
-		log(d:GetFullName(), "<" .. d.ClassName .. ">" .. v)
-		logAttrs(d, "    ")
-	end
-end
-
-log("\n--- Character (attributes) ---")
-if LP.Character then
-	logAttrs(LP.Character, "  ")
-else
-	log("  (sin character)")
-end
-
-log("\n--- PlayerGui: textos relacionados ---")
-local count = 0
-for _, d in ipairs(LP.PlayerGui:GetDescendants()) do
-	if (d:IsA("TextLabel") or d:IsA("TextButton")) and (matches(d.Name) or matches(d.Text)) then
-		count += 1
-		if count <= 150 then
-			log(d:GetFullName(), "| Visible:", d.Visible, "| Text:", d.Text)
+-- Values dentro del jugador (leaderstats, Data, etc.)
+for _, d in ipairs(LP:GetDescendants()) do
+	if d:IsA("ValueBase") then
+		local v = d.Value
+		if esCandidato(d.Name, v) then
+			log("VALUE:", d:GetFullName(), "=", tostring(v), "(" .. d.ClassName .. ")")
+			watch(d, d:GetFullName())
 		end
 	end
 end
-log("  total encontrados:", count)
 
-log("\n===== VIGILANCIA EN VIVO ACTIVADA =====")
-log("Juega/gana un brawl y mira que lineas [CHANGE] / [REMOTE] / [TEXT CHANGE] salen.")
-
-watch(LP)
-if ls then
-	for _, d in ipairs(ls:GetDescendants()) do
-		watch(d)
-	end
-	watch(ls)
-end
-for _, child in ipairs(LP:GetChildren()) do
-	if not SKIP[child.Name] then
-		watch(child)
-		for _, d in ipairs(child:GetDescendants()) do
-			watch(d)
-		end
+-- Atributos del jugador
+for k, v in pairs(LP:GetAttributes()) do
+	if esCandidato(k, v) then
+		log("ATTR JUGADOR:", k, "=", tostring(v))
 	end
 end
-if node then
-	watch(node)
-	for _, d in ipairs(node:GetDescendants()) do
-		watch(d)
+LP.AttributeChanged:Connect(function(a)
+	local n = string.lower(a)
+	if n:find("brawl") or n:find("win") then
+		log("CAMBIÓ ATTR:", a, "->", tostring(LP:GetAttribute(a)))
 	end
-end
-if LP.Character then
-	watch(LP.Character)
-end
-connect(LP.CharacterAdded, function(char)
-	watch(char)
 end)
 
+-- Values en ReplicatedStorage relacionados con tu jugador
 for _, d in ipairs(RS:GetDescendants()) do
-	if matches(d.Name) then
-		if d:IsA("ValueBase") then
-			watch(d)
-		elseif d:IsA("RemoteEvent") then
-			connect(d.OnClientEvent, function(...)
-				local args = table.pack(...)
-				for i = 1, args.n do
-					args[i] = typeof(args[i]) == "table" and "{table}" or tostring(args[i])
-				end
-				log("[REMOTE]", d:GetFullName(), "|", table.concat(args, ", "))
-			end)
+	if d:IsA("ValueBase") and (d.Name:lower():find("brawl") or d.Name == LP.Name) then
+		log("RS:", d:GetFullName(), "=", tostring(d.Value))
+	end
+end
+
+-- Textos de la GUI que muestran tu número
+for _, g in ipairs(LP.PlayerGui:GetDescendants()) do
+	if g:IsA("TextLabel") then
+		local t = string.lower(g.Text)
+		if t:find("brawl") then
+			log("GUI:", g:GetFullName(), "=", g.Text)
 		end
 	end
 end
 
-for _, d in ipairs(LP.PlayerGui:GetDescendants()) do
-	if (d:IsA("TextLabel") or d:IsA("TextButton")) and (matches(d.Name) or matches(d.Text)) then
-		connect(d:GetPropertyChangedSignal("Text"), function()
-			log("[TEXT CHANGE]", d:GetFullName(), "=", d.Text)
-		end)
-	end
-end
-
-local function save()
-	local text = table.concat(out, "\n")
-	if setclipboard then
-		pcall(setclipboard, text)
-	end
-	if writefile then
-		pcall(writefile, "brawl_scan.txt", text)
-	end
-	print("[BrawlScan] Guardado en el portapapeles y en brawl_scan.txt (" .. #out .. " lineas)")
-end
-
-getgenv().BrawlScanSave = save
-getgenv().BrawlScanStop = function()
-	for _, c in ipairs(conns) do
-		pcall(function()
-			c:Disconnect()
-		end)
-	end
-	table.clear(conns)
-	save()
-	getgenv().BrawlScanStop = nil
-end
-
-save()
+log("Listo. Gana un brawl y mira cuál línea dice CAMBIÓ.")
