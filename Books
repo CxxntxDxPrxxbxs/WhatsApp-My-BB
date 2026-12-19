@@ -119,6 +119,29 @@ local Strings = {
 		farm_autotrain_note_title = "What is Auto train?",
 		farm_autotrain_note = "Works like an auto clicker: it keeps using whatever tool you have equipped at max speed. Equip a tool first.",
 
+		sec_autorebirth = "Auto Rebirths",
+		sec_autorebirth_desc = "Rebirth automatically",
+		farm_rebirth_target = "Rebirth target",
+		farm_rebirth_ph = "Example: 100",
+		farm_autorebirth_target = "Auto rebirth to target",
+		farm_autorebirth_target_desc = "Rebirths until reaching the typed amount",
+		farm_autorebirth_inf = "Auto rebirth infinite",
+		farm_autorebirth_inf_desc = "Rebirths non-stop",
+		farm_rebirth_info_title = "How does it work?",
+		farm_rebirth_info = "It sends reps and requests a rebirth over and over. Type your target and press Enter before turning on the target mode. Use Lock position to stay still while it works.",
+		farm_lockpos = "Lock position",
+		farm_lockpos_desc = "Freezes your character in place",
+		farm_tpking = "Teleport to King",
+		farm_tpking_desc = "Teleports you to the King base",
+		farm_antirebirth = "Anti rebirth",
+		farm_antirebirth_desc = "Blocks the game's own rebirth calls until you rejoin",
+		farm_antirebirth_unsup = "Your executor doesn't support hookmetamethod.",
+		farm_antirebirth_already = "Anti rebirth is already active.",
+		farm_antirebirth_done = "Anti rebirth activated.",
+		farm_rebirth_need_target = "Type a target greater than 0 first.",
+		farm_rebirth_reached = "Target reached: %s rebirths.",
+		farm_warn_no_rebirth = "Rebirth remote not found.",
+
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
 		set_language = "Language",
@@ -249,6 +272,29 @@ local Strings = {
 		farm_autotrain_desc = "Entrena automáticamente con tu herramienta equipada",
 		farm_autotrain_note_title = "¿Qué es Auto entrenar?",
 		farm_autotrain_note = "Funciona como un autoclicker: usa sin parar la herramienta que tengas equipada a máxima velocidad. Equipa una herramienta primero.",
+
+		sec_autorebirth = "Auto Rebirths",
+		sec_autorebirth_desc = "Haz rebirths automáticamente",
+		farm_rebirth_target = "Meta de rebirths",
+		farm_rebirth_ph = "Ejemplo: 100",
+		farm_autorebirth_target = "Auto rebirth hasta la meta",
+		farm_autorebirth_target_desc = "Hace rebirths hasta llegar a la cantidad escrita",
+		farm_autorebirth_inf = "Auto rebirth infinito",
+		farm_autorebirth_inf_desc = "Hace rebirths sin parar",
+		farm_rebirth_info_title = "¿Cómo funciona?",
+		farm_rebirth_info = "Manda reps y pide un rebirth una y otra vez. Escribe tu meta y presiona Enter antes de prender el modo con meta. Usa Bloquear posición para quedarte quieto mientras trabaja.",
+		farm_lockpos = "Bloquear posición",
+		farm_lockpos_desc = "Congela a tu personaje en su lugar",
+		farm_tpking = "Teletransportar al Rey",
+		farm_tpking_desc = "Te teletransporta a la base del Rey",
+		farm_antirebirth = "Anti rebirth",
+		farm_antirebirth_desc = "Bloquea las llamadas de rebirth del propio juego hasta que reentres",
+		farm_antirebirth_unsup = "Tu executor no soporta hookmetamethod.",
+		farm_antirebirth_already = "Anti rebirth ya está activo.",
+		farm_antirebirth_done = "Anti rebirth activado.",
+		farm_rebirth_need_target = "Escribe una meta mayor a 0 primero.",
+		farm_rebirth_reached = "Meta alcanzada: %s rebirths.",
+		farm_warn_no_rebirth = "No se encontró el remote de rebirth.",
 
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
@@ -911,6 +957,109 @@ do
 		end
 	end
 
+	local TP_KING_BASE = Vector3.new(-8636, 17, -5759)
+
+	local rebirthTarget = 0
+	local autoRebirthTarget = false
+	local autoRebirthInfinite = false
+	local rebirthLock = false
+	local rebirthLockSaved = nil
+	local rebirthSession = 0
+	local rebirthStat = nil
+	local rebirthRemoteCache = nil
+
+	local function getRebirthCount()
+		if not rebirthStat or not rebirthStat.Parent then
+			local stats = LP:FindFirstChild("leaderstats")
+			rebirthStat = stats and stats:FindFirstChild("Rebirths")
+		end
+		return rebirthStat and tonumber(rebirthStat.Value)
+	end
+
+	local function getRebirthRemote()
+		if rebirthRemoteCache and rebirthRemoteCache.Parent then
+			return rebirthRemoteCache
+		end
+		local events = ReplicatedStorage:FindFirstChild("rEvents")
+		local remote = events and events:FindFirstChild("rebirthRemote")
+		if not remote then
+			remote = ReplicatedStorage:FindFirstChild("rebirthRemote", true)
+		end
+		rebirthRemoteCache = remote
+		return remote
+	end
+
+	local function fireRebirth()
+		local remote = getRebirthRemote()
+		if remote then
+			pcall(remote.InvokeServer, remote, "rebirthRequest")
+			return true
+		end
+		return false
+	end
+
+	local function applyLock(character)
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not humanoid or not root then
+			return
+		end
+
+		H.Disconnect("RebirthLock")
+
+		if rebirthLock then
+			if not rebirthLockSaved then
+				rebirthLockSaved = {
+					walkSpeed = humanoid.WalkSpeed,
+					jumpPower = humanoid.JumpPower,
+				}
+			end
+			humanoid.WalkSpeed = 0
+			humanoid.JumpPower = 0
+			humanoid.AutoRotate = false
+			humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+			local savedCFrame = root.CFrame
+
+			C.RebirthLock = RunService.Heartbeat:Connect(function()
+				if not rebirthLock then
+					return
+				end
+				local char = LP.Character
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.AssemblyAngularVelocity = Vector3.zero
+					hrp.CFrame = savedCFrame
+				end
+			end)
+		else
+			if rebirthLockSaved then
+				humanoid.WalkSpeed = rebirthLockSaved.walkSpeed
+				humanoid.JumpPower = rebirthLockSaved.jumpPower
+				rebirthLockSaved = nil
+			end
+			humanoid.AutoRotate = true
+			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end
+
+	local function installAntiRebirth()
+		local oldNamecall
+		oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+			local method = getnamecallmethod()
+			local ok, name = pcall(function()
+				return self.Name
+			end)
+			if ok and name
+				and not (checkcaller and checkcaller())
+				and (method == "InvokeServer" or method == "FireServer")
+				and string.find(string.lower(name), "rebirth") then
+				return nil
+			end
+			return oldNamecall(self, ...)
+		end))
+	end
+
 	Tabs.Farm = function(page, window, library)
 		local sec = page:Section({
 			Name = L("sec_autofights"),
@@ -1312,12 +1461,15 @@ do
 				task.spawn(function()
 					while autoTrain and MH.Gen == gen and trainSession == session do
 						local character = getCharacter(LP)
-						local tool = character and character:FindFirstChildOfClass("Tool")
 
-						if tool then
-							setToolSpeed(true, tool.Name)
+						if character then
+							local tool = character:FindFirstChildOfClass("Tool")
 
-							if tool.Name == "Punch" then
+							if tool then
+								setToolSpeed(true, tool.Name)
+							end
+
+							if tool and tool.Name == "Punch" then
 								pcall(tool.Activate, tool)
 							else
 								fireMuscle("rep")
@@ -1334,6 +1486,198 @@ do
 			Name = L("farm_autotrain_note_title"),
 			Text = L("farm_autotrain_note"),
 			Icon = "activity",
+		})
+
+		local rbSec = page:Section({
+			Name = L("sec_autorebirth"),
+			Description = L("sec_autorebirth_desc"),
+			Icon = "crown",
+			Side = 2,
+		})
+
+		local targetBox, targetToggle, infiniteToggle
+
+		local function readTarget()
+			local n = tonumber(targetBox and targetBox:Get())
+			if n and n > 0 then
+				rebirthTarget = math.floor(n)
+			end
+			return rebirthTarget
+		end
+
+		local function rebirthLoop(isRunning)
+			task.spawn(function()
+				while isRunning() and MH.Gen == gen do
+					fireMuscle("rep")
+					task.wait(0.05)
+
+					if not isRunning() then
+						break
+					end
+
+					if not autoRebirthInfinite then
+						local current = getRebirthCount()
+						if current and current >= rebirthTarget then
+							autoRebirthTarget = false
+							H.Notify(L("sec_autorebirth"), L("farm_rebirth_reached", tostring(current)), "check")
+							pcall(function()
+								targetToggle:Set(false)
+							end)
+							break
+						end
+					end
+
+					if not fireRebirth() then
+						H.Notify(L("sec_autorebirth"), L("farm_warn_no_rebirth"), "alert-circle")
+						task.wait(3)
+					end
+				end
+			end)
+		end
+
+		targetBox = rbSec:Textbox({
+			Name = L("farm_rebirth_target"),
+			Flag = "Farm_RebirthTarget",
+			Placeholder = L("farm_rebirth_ph"),
+			Numeric = true,
+			Finished = true,
+			Callback = function(value)
+				local n = tonumber(value)
+				if n and n > 0 then
+					rebirthTarget = math.floor(n)
+				end
+			end,
+		})
+
+		targetToggle = H.Toggle(rbSec, {
+			Name = L("farm_autorebirth_target"),
+			Description = L("farm_autorebirth_target_desc"),
+			Flag = "Farm_AutoRebirthTarget",
+			Default = false,
+			Callback = function(on)
+				autoRebirthTarget = on
+				rebirthSession = rebirthSession + 1
+				if not on then
+					return
+				end
+
+				if autoRebirthInfinite then
+					autoRebirthInfinite = false
+					pcall(function()
+						infiniteToggle:Set(false)
+					end)
+					rebirthSession = rebirthSession + 1
+				end
+
+				if readTarget() <= 0 then
+					autoRebirthTarget = false
+					H.Notify(L("sec_autorebirth"), L("farm_rebirth_need_target"), "alert-circle")
+					task.defer(function()
+						pcall(function()
+							targetToggle:Set(false)
+						end)
+					end)
+					return
+				end
+
+				local session = rebirthSession
+				rebirthLoop(function()
+					return autoRebirthTarget and rebirthSession == session
+				end)
+			end,
+		})
+
+		infiniteToggle = H.Toggle(rbSec, {
+			Name = L("farm_autorebirth_inf"),
+			Description = L("farm_autorebirth_inf_desc"),
+			Flag = "Farm_AutoRebirthInfinite",
+			Default = false,
+			Callback = function(on)
+				autoRebirthInfinite = on
+				rebirthSession = rebirthSession + 1
+				if not on then
+					return
+				end
+
+				if autoRebirthTarget then
+					autoRebirthTarget = false
+					pcall(function()
+						targetToggle:Set(false)
+					end)
+					rebirthSession = rebirthSession + 1
+				end
+
+				local session = rebirthSession
+				rebirthLoop(function()
+					return autoRebirthInfinite and rebirthSession == session
+				end)
+			end,
+		})
+
+		rbSec:Paragraph({
+			Name = L("farm_rebirth_info_title"),
+			Text = L("farm_rebirth_info"),
+			Icon = "activity",
+		})
+
+		rbSec:Divider({ Title = L("farm_lockpos") })
+
+		H.Toggle(rbSec, {
+			Name = L("farm_lockpos"),
+			Description = L("farm_lockpos_desc"),
+			Flag = "Farm_RebirthLock",
+			Default = false,
+			Callback = function(on)
+				rebirthLock = on
+				H.Disconnect("RebirthLockChar")
+
+				if LP.Character then
+					applyLock(LP.Character)
+				end
+
+				if on then
+					C.RebirthLockChar = LP.CharacterAdded:Connect(function(character)
+						if rebirthLock then
+							task.wait(1)
+							applyLock(character)
+						end
+					end)
+				end
+			end,
+		})
+
+		rbSec:Button({
+			Name = L("farm_tpking"),
+			Description = L("farm_tpking_desc"),
+			Icon = "crown",
+			Callback = function()
+				local character = LP.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root then
+					root.CFrame = CFrame.new(TP_KING_BASE + Vector3.new(
+						(math.random() * 2 - 1) * 0.3, 0, (math.random() * 2 - 1) * 0.3
+					))
+				end
+			end,
+		})
+
+		rbSec:Button({
+			Name = L("farm_antirebirth"),
+			Description = L("farm_antirebirth_desc"),
+			Icon = "power-off",
+			Callback = function()
+				if not hookmetamethod or not newcclosure then
+					H.Notify(L("farm_antirebirth"), L("farm_antirebirth_unsup"), "alert-circle")
+					return
+				end
+				if getgenv().MH_AntiRebirth then
+					H.Notify(L("farm_antirebirth"), L("farm_antirebirth_already"), "info")
+					return
+				end
+				getgenv().MH_AntiRebirth = true
+				installAntiRebirth()
+				H.Notify(L("farm_antirebirth"), L("farm_antirebirth_done"), "check")
+			end,
 		})
 	end
 end
