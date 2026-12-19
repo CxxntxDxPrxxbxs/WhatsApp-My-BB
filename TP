@@ -118,7 +118,7 @@ local Strings = {
 		farm_autotrain = "Auto train",
 		farm_autotrain_desc = "Trains automatically with your equipped tool",
 		farm_autotrain_note_title = "What is Auto train?",
-		farm_autotrain_note = "Trains with whatever you have equipped: if you hold Punch it keeps punching, otherwise it keeps doing reps. It pauses by itself if your ping is too high.",
+		farm_autotrain_note = "Works like an auto clicker: it keeps using whatever tool you have equipped at max speed. Equip a tool first.",
 
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
@@ -249,7 +249,7 @@ local Strings = {
 		farm_autotrain = "Auto entrenar",
 		farm_autotrain_desc = "Entrena automáticamente con tu herramienta equipada",
 		farm_autotrain_note_title = "¿Qué es Auto entrenar?",
-		farm_autotrain_note = "Entrena con lo que tengas equipado: si llevas el Punch sigue golpeando, si no, sigue haciendo repeticiones. Se pausa solo si tu ping es muy alto.",
+		farm_autotrain_note = "Funciona como un autoclicker: usa sin parar la herramienta que tengas equipada a máxima velocidad. Equipa una herramienta primero.",
 
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
@@ -1279,25 +1279,21 @@ do
 						if name ~= "" then
 							setToolSpeed(true, name)
 
-							if name == "Punch" then
-								local punch = equipPunch()
-								if punch then
-									pcall(punch.Activate, punch)
-								end
-							else
-								local character = LP.Character
-								if character and not character:FindFirstChild(name) then
-									toolEquip(name)
-								end
-								fireMuscle("rep")
+							local character = LP.Character
+							local tool = character and character:FindFirstChild(name)
+
+							if not tool then
+								toolEquip(name)
+								character = LP.Character
+								tool = character and character:FindFirstChild(name)
+							end
+
+							if tool and tool:IsA("Tool") then
+								pcall(tool.Activate, tool)
 							end
 						end
 
-						if name == "Punch" then
-							task.wait()
-						else
-							task.wait(0.1)
-						end
+						task.wait()
 					end
 				end)
 			end,
@@ -1314,26 +1310,20 @@ do
 				autoTrain = on
 				trainSession = trainSession + 1
 				local session = trainSession
+
 				if not on then
+					setToolSpeed(false)
 					return
 				end
 
 				task.spawn(function()
 					while autoTrain and MH.Gen == gen and trainSession == session do
 						local character = getCharacter(LP)
+						local tool = character and character:FindFirstChildOfClass("Tool")
 
-						if character and getPing() < AUTO_TRAIN_PING_LIMIT then
-							local punch = character:FindFirstChild("Punch")
-
-							if punch and punch:IsA("Tool") then
-								local attackTime = punch:FindFirstChild("attackTime")
-								if attackTime and autoTool then
-									attackTime.Value = 0
-								end
-								pcall(punch.Activate, punch)
-							else
-								fireMuscle("rep")
-							end
+						if tool then
+							setToolSpeed(true, tool.Name)
+							pcall(tool.Activate, tool)
 						end
 
 						task.wait()
