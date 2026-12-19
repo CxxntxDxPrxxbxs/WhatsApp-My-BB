@@ -109,6 +109,17 @@ local Strings = {
 		farm_warn_no_hands = "Hands not found.",
 		farm_warn_no_part = "Rock not found: %s",
 
+		sec_autotools = "Auto Tools",
+		sec_autotools_desc = "Train with your tools automatically",
+		farm_select_tool = "Select tool",
+		farm_autotool = "Auto tool",
+		farm_autotool_desc = "Uses the selected tool automatically at max speed",
+		farm_warn_no_tool = "Select a tool first.",
+		farm_autotrain = "Auto train",
+		farm_autotrain_desc = "Trains automatically with your equipped tool",
+		farm_autotrain_note_title = "What is Auto train?",
+		farm_autotrain_note = "Trains with whatever you have equipped: if you hold Punch it keeps punching, otherwise it keeps doing reps. It pauses by itself if your ping is too high.",
+
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
 		set_language = "Language",
@@ -228,6 +239,17 @@ local Strings = {
 		farm_warn_low_dur = "No tienes suficiente durabilidad para %s.",
 		farm_warn_no_hands = "No se encontraron las manos.",
 		farm_warn_no_part = "No se encontró la roca: %s",
+
+		sec_autotools = "Auto Herramientas",
+		sec_autotools_desc = "Entrena con tus herramientas automáticamente",
+		farm_select_tool = "Seleccionar herramienta",
+		farm_autotool = "Auto herramienta",
+		farm_autotool_desc = "Usa la herramienta seleccionada automáticamente a máxima velocidad",
+		farm_warn_no_tool = "Selecciona una herramienta primero.",
+		farm_autotrain = "Auto entrenar",
+		farm_autotrain_desc = "Entrena automáticamente con tu herramienta equipada",
+		farm_autotrain_note_title = "¿Qué es Auto entrenar?",
+		farm_autotrain_note = "Entrena con lo que tengas equipado: si llevas el Punch sigue golpeando, si no, sigue haciendo repeticiones. Se pausa solo si tu ping es muy alto.",
 
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
@@ -823,6 +845,78 @@ do
 		end
 	end
 
+	local AUTO_TRAIN_PING_LIMIT = 3000
+
+	local TOOLS = {
+		{ "Weight", "repTime", 1 },
+		{ "Pushups", "repTime", 1 },
+		{ "Situps", "repTime", 1 },
+		{ "Handstands", "repTime", 1 },
+		{ "Punch", "attackTime", 0.35 },
+	}
+
+	local selectedTool = ""
+	local autoTool = false
+	local autoTrain = false
+	local toolSession = 0
+	local trainSession = 0
+
+	local function toolNames()
+		local out = {}
+		for _, t in ipairs(TOOLS) do
+			table.insert(out, t[1])
+		end
+		return out
+	end
+
+	local function getPing()
+		local ok, ping = pcall(function()
+			return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+		end)
+		return ok and ping or 0
+	end
+
+	local function toolEquip(toolName)
+		local character, humanoid = getCharacter(LP)
+		local backpack = LP:FindFirstChild("Backpack")
+		if not character or not backpack or not toolName or toolName == "" then
+			return
+		end
+		local tool = backpack:FindFirstChild(toolName)
+		if tool and not character:FindFirstChild(toolName) then
+			pcall(humanoid.EquipTool, humanoid, tool)
+		end
+	end
+
+	local function toolUnequip(toolName)
+		local character = LP.Character
+		local backpack = LP:FindFirstChild("Backpack")
+		if not character or not backpack or not toolName or toolName == "" then
+			return
+		end
+		local tool = character:FindFirstChild(toolName)
+		if tool then
+			tool.Parent = backpack
+		end
+	end
+
+	-- fast = true -> velocidad 0 | fast = false -> velocidad original
+	-- Si no pasas nombre, aplica a todas las herramientas
+	local function setToolSpeed(fast, onlyName)
+		for _, t in ipairs(TOOLS) do
+			if not onlyName or t[1] == onlyName then
+				local speed = fast and 0 or t[3]
+				for _, container in ipairs({ LP:FindFirstChild("Backpack"), LP.Character }) do
+					local tool = container and container:FindFirstChild(t[1])
+					local value = tool and tool:FindFirstChild(t[2])
+					if value then
+						value.Value = speed
+					end
+				end
+			end
+		end
+	end
+
 	Tabs.Farm = function(page, window, library)
 		local sec = page:Section({
 			Name = L("sec_autofights"),
@@ -1127,6 +1221,128 @@ do
 				end)
 			end
 		end)
+
+		local toolSec = page:Section({
+			Name = L("sec_autotools"),
+			Description = L("sec_autotools_desc"),
+			Icon = "wrench",
+			Side = 1,
+		})
+
+		toolSec:Dropdown({
+			Name = L("farm_select_tool"),
+			Flag = "Farm_SelectedTool",
+			Items = toolNames(),
+			Size = 140,
+			Callback = function(option)
+				selectedTool = type(option) == "string" and option or ""
+			end,
+		})
+
+		H.Toggle(toolSec, {
+			Name = L("farm_autotool"),
+			Description = L("farm_autotool_desc"),
+			Flag = "Farm_AutoTool",
+			Default = false,
+			Callback = function(on)
+				autoTool = on
+				toolSession = toolSession + 1
+				local session = toolSession
+
+				if not on then
+					setToolSpeed(false)
+					toolUnequip(selectedTool)
+					return
+				end
+
+				if selectedTool == "" then
+					H.Notify(L("sec_autotools"), L("farm_warn_no_tool"), "alert-circle")
+				end
+
+				task.spawn(function()
+					local current = nil
+					while autoTool and MH.Gen == gen and toolSession == session do
+						local name = selectedTool
+
+						if name ~= current then
+							if current then
+								setToolSpeed(false, current)
+								toolUnequip(current)
+							end
+							current = name
+						end
+
+						if name ~= "" then
+							setToolSpeed(true, name)
+
+							if name == "Punch" then
+								local punch = equipPunch()
+								if punch then
+									pcall(punch.Activate, punch)
+								end
+							else
+								local character = LP.Character
+								if character and not character:FindFirstChild(name) then
+									toolEquip(name)
+								end
+								fireMuscle("rep")
+							end
+						end
+
+						if name == "Punch" then
+							task.wait()
+						else
+							task.wait(0.1)
+						end
+					end
+				end)
+			end,
+		})
+
+		toolSec:Divider({ Title = L("farm_autotrain") })
+
+		H.Toggle(toolSec, {
+			Name = L("farm_autotrain"),
+			Description = L("farm_autotrain_desc"),
+			Flag = "Farm_AutoTrain",
+			Default = false,
+			Callback = function(on)
+				autoTrain = on
+				trainSession = trainSession + 1
+				local session = trainSession
+				if not on then
+					return
+				end
+
+				task.spawn(function()
+					while autoTrain and MH.Gen == gen and trainSession == session do
+						local character = getCharacter(LP)
+
+						if character and getPing() < AUTO_TRAIN_PING_LIMIT then
+							local punch = character:FindFirstChild("Punch")
+
+							if punch and punch:IsA("Tool") then
+								local attackTime = punch:FindFirstChild("attackTime")
+								if attackTime and autoTool then
+									attackTime.Value = 0
+								end
+								pcall(punch.Activate, punch)
+							else
+								fireMuscle("rep")
+							end
+						end
+
+						task.wait()
+					end
+				end)
+			end,
+		})
+
+		toolSec:Paragraph({
+			Name = L("farm_autotrain_note_title"),
+			Text = L("farm_autotrain_note"),
+			Icon = "activity",
+		})
 	end
 end
 
