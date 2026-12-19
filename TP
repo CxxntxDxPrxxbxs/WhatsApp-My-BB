@@ -1,1 +1,56 @@
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local LP = Players.LocalPlayer
 
+local function p(...) print("[ToolDebug]", ...) end
+
+-- 1) Herramientas que existen
+p("===== BACKPACK =====")
+for _, t in ipairs(LP.Backpack:GetChildren()) do
+	local kids = {}
+	for _, c in ipairs(t:GetChildren()) do
+		table.insert(kids, c.Name .. "(" .. c.ClassName .. (c:IsA("ValueBase") and ("=" .. tostring(c.Value)) or "") .. ")")
+	end
+	p(t.Name, t.ClassName, "->", table.concat(kids, ", "))
+end
+p("===== EQUIPADO =====")
+if LP.Character then
+	for _, t in ipairs(LP.Character:GetChildren()) do
+		if t:IsA("Tool") then
+			local kids = {}
+			for _, c in ipairs(t:GetChildren()) do
+				table.insert(kids, c.Name .. "(" .. c.ClassName .. (c:IsA("ValueBase") and ("=" .. tostring(c.Value)) or "") .. ")")
+			end
+			p(t.Name, "->", table.concat(kids, ", "))
+		end
+	end
+end
+
+-- 2) Remotes
+p("===== REMOTES (rEvents) =====")
+local ev = RS:FindFirstChild("rEvents")
+if ev then
+	for _, r in ipairs(ev:GetChildren()) do p(r.Name, r.ClassName) end
+else
+	p("NO existe ReplicatedStorage.rEvents")
+	for _, r in ipairs(RS:GetDescendants()) do
+		if r:IsA("RemoteEvent") then p(r:GetFullName()) end
+	end
+end
+
+-- 3) Espía de remotes: muestra lo que manda el juego cuando haces una rep
+if hookmetamethod and getnamecallmethod then
+	local old
+	old = hookmetamethod(game, "__namecall", function(self, ...)
+		if getnamecallmethod() == "FireServer" and typeof(self) == "Instance" and self:IsA("RemoteEvent") then
+			local args = { ... }
+			local out = {}
+			for i, v in ipairs(args) do out[i] = tostring(v) end
+			print("[ToolDebug][SPY]", self:GetFullName(), "|", table.concat(out, ", "))
+		end
+		return old(self, ...)
+	end)
+	p("Espía activo. Equipa una herramienta y haz una rep a mano.")
+else
+	p("Tu executor no soporta hookmetamethod, no puedo espiar remotes.")
+end
