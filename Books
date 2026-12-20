@@ -191,6 +191,12 @@ local Strings = {
 		set_danger = "Danger zone",
 		set_unload = "Unload hub",
 		set_unload_desc = "Turns off every loop, restores changes and closes the window",
+		set_ai_section = "Mystery AI",
+		set_ai_desc = "Assistant that can read and control the hub",
+		set_ai_open = "Open Mystery AI",
+		set_ai_open_desc = "Opens the AI chat panel",
+		set_ai_onstart = "Open AI on start",
+		set_ai_onstart_desc = "Opens the AI panel automatically when the hub loads",
 	},
 
 	es = {
@@ -341,6 +347,12 @@ local Strings = {
 		set_danger = "Zona peligrosa",
 		set_unload = "Descargar hub",
 		set_unload_desc = "Apaga todos los loops, restaura los cambios y cierra la ventana",
+		set_ai_section = "Mystery AI",
+		set_ai_desc = "Asistente que puede leer y controlar el hub",
+		set_ai_open = "Abrir Mystery AI",
+		set_ai_open_desc = "Abre el panel de chat de la IA",
+		set_ai_onstart = "Abrir IA al iniciar",
+		set_ai_onstart_desc = "Abre el panel de la IA automáticamente al cargar el hub",
 	},
 }
 
@@ -410,17 +422,40 @@ end
 
 local H = {}
 
-function H.Notify(title, text, icon)
-	if V.NotifyOff or not R.App then
-		return
-	end
+function H.Notify(title, text)
+	if V.NotifyOff then return end
 	pcall(function()
-		R.App.Library:Notification({
-			Title = title,
-			Description = text,
-			Duration = 3,
-			Icon = icon or "bell",
-		})
+		local parent = (gethui and gethui()) or game:GetService("CoreGui")
+		local gui = parent:FindFirstChild("MH_Toasts")
+		if not gui then
+			gui = Instance.new("ScreenGui")
+			gui.Name, gui.ResetOnSpawn, gui.Parent = "MH_Toasts", false, parent
+			local holder = Instance.new("Frame")
+			holder.Name, holder.BackgroundTransparency = "Holder", 1
+			holder.AnchorPoint = Vector2.new(1, 1)
+			holder.Position = UDim2.new(1, -16, 1, -16)
+			holder.Size = UDim2.fromOffset(280, 400)
+			holder.Parent = gui
+			local layout = Instance.new("UIListLayout", holder)
+			layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+			layout.Padding = UDim.new(0, 6)
+		end
+		local card = Instance.new("TextLabel")
+		card.Size = UDim2.new(1, 0, 0, 0)
+		card.AutomaticSize = Enum.AutomaticSize.Y
+		card.BackgroundColor3 = Color3.fromRGB(16, 16, 18)
+		card.TextColor3 = Color3.fromRGB(235, 235, 235)
+		card.Font, card.TextSize = Enum.Font.GothamMedium, 14
+		card.TextWrapped, card.RichText = true, true
+		card.TextXAlignment = Enum.TextXAlignment.Left
+		card.Text = ("<b>%s</b>\n%s"):format(tostring(title), tostring(text))
+		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
+		local pad = Instance.new("UIPadding", card)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+		Instance.new("UIStroke", card).Color = Color3.fromHex(Config.Accent)
+		card.Parent = gui.Holder
+		task.delay(3, function() card:Destroy() end)
 	end)
 end
 
@@ -1717,6 +1752,7 @@ do
 			return ok
 		end
 
+		-- Idioma
 		local lang = page:Section({
 			Name = L("set_language_section"),
 			Description = L("set_language_desc"),
@@ -1745,6 +1781,7 @@ do
 			end,
 		})
 
+		-- Hub (Anti AFK y Keybind list ya vienen integrados en el UI, por eso se quitaron)
 		local hub = page:Section({
 			Name = L("set_hub_section"),
 			Description = L("set_hub_desc"),
@@ -1775,43 +1812,6 @@ do
 				end
 				pcall(function()
 					window:SetTransparency(value)
-				end)
-			end,
-		})
-
-		local function setAntiAfk(on)
-			H.Disconnect("AntiAfk")
-			if not on then
-				return
-			end
-			C.AntiAfk = LP.Idled:Connect(function()
-				pcall(function()
-					VirtualUser:CaptureController()
-					VirtualUser:ClickButton2(Vector2.new())
-				end)
-			end)
-		end
-
-		setAntiAfk(true)
-
-		hub:Toggle({
-			Name = L("set_antiafk"),
-			Description = L("set_antiafk_desc"),
-			Flag = "Settings_AntiAfk",
-			Default = true,
-			Callback = setAntiAfk,
-		})
-
-		hub:Toggle({
-			Name = L("set_keybindlist"),
-			Description = L("set_keybindlist_desc"),
-			Flag = "Settings_KeybindList",
-			Default = true,
-			Callback = function(on)
-				pcall(function()
-					if R.App and R.App.KeybindList then
-						R.App.KeybindList:SetVisibility(on)
-					end
 				end)
 			end,
 		})
@@ -1886,6 +1886,36 @@ do
 			end,
 		})
 
+		-- Mystery AI
+		local ai = page:Section({
+			Name = L("set_ai_section"),
+			Description = L("set_ai_desc"),
+			Icon = "sparkles",
+			Side = 2,
+		})
+
+		ai:Button({
+			Name = L("set_ai_open"),
+			Description = L("set_ai_open_desc"),
+			Icon = "sparkles",
+			Callback = function()
+				pcall(function()
+					window:ShowAI(true)
+				end)
+			end,
+		})
+
+		ai:Toggle({
+			Name = L("set_ai_onstart"),
+			Description = L("set_ai_onstart_desc"),
+			Flag = "Settings_AIOnStart",
+			Default = false,
+			Callback = function(on)
+				V.AIOnStart = on
+			end,
+		})
+
+		-- Configuracion
 		local cfg = page:Section({
 			Name = L("set_configuration"),
 			Description = L("set_config_desc"),
@@ -2105,6 +2135,7 @@ local function supportedGame()
 end
 
 function MH.Unload()
+	St.Unloading = true
 	MH.Gen = MH.Gen + 1
 	V.AutoSave = false
 	H.DisconnectAll()
@@ -2119,6 +2150,13 @@ function MH.Unload()
 			R.App.Library:Unload()
 		end)
 	end
+	pcall(function()
+		local parent = (gethui and gethui()) or game:GetService("CoreGui")
+		local toasts = parent:FindFirstChild("MH_Toasts")
+		if toasts then
+			toasts:Destroy()
+		end
+	end)
 	R.App = nil
 	St.Ready = false
 	MH.Unload = nil
@@ -2187,13 +2225,40 @@ local function launch()
 		},
 	})
 
+	local lib = R.App.Library
+	local origUnload = lib.Unload
+	lib.Unload = function(self, ...)
+		lib.Unload = origUnload
+		if MH.Unload and not St.Unloading then
+			return MH.Unload()
+		end
+		return origUnload(self, ...)
+	end
+
+	pcall(function()
+		R.App.Window:RegisterAIAction("Stop all farming", function()
+			for _, toggle in ipairs(MH.Toggles) do
+				pcall(function()
+					toggle:Set(false)
+				end)
+			end
+		end)
+	end)
+
 	St.Ready = true
 	H.Notify(L("loaded"), L("loaded_d"), "check")
 
 	task.delay(1, function()
-		if R.App and R.App.Library then
+		if not (R.App and R.App.Library) then
+			return
+		end
+		pcall(function()
+			R.App.Library:LoadAutoloadConfig()
+		end)
+		if V.AIOnStart then
+			task.wait(0.5)
 			pcall(function()
-				R.App.Library:LoadAutoloadConfig()
+				R.App.Window:ShowAI(true)
 			end)
 		end
 	end)
