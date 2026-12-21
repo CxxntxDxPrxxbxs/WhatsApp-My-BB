@@ -34,9 +34,23 @@ mysteryhubkey.Parent = game:GetService("Players").LocalPlayer:WaitForChild("Play
     Frame.BackgroundTransparency = 1
     Frame.Parent = mysteryhubkey
 
-        local UIScale = Instance.new("UIScale")
+    local UIScale = Instance.new("UIScale")
         UIScale.Name = "UIScale"
         UIScale.Parent = Frame
+
+        local camera = workspace.CurrentCamera
+
+        local function ajustarEscala()
+            local pantalla = camera.ViewportSize
+            UIScale.Scale = math.min(
+                1,
+                pantalla.X * 0.7 / 600,
+                pantalla.Y * 0.7 / 340
+            )
+        end
+
+        ajustarEscala()
+        camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustarEscala)
 
         local ImageLabel = Instance.new("ImageLabel")
         ImageLabel.Name = "ImageLabel"
