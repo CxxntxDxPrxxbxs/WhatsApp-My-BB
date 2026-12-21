@@ -5,8 +5,8 @@ local Tween = game:GetService("TweenService")
 local Localization = game:GetService("LocalizationService")
 local LP = Players.LocalPlayer
 
-local KEY = "CAMBIA-ESTA-KEY"
-local KEY_LINK = "https://github.com/Mystery-Center/Mystery-Hub/blob/main/README.md"
+local KEY = "MHONTOP"
+local KEY_LINK = "https://discord.gg/g8NGM8VUD8"
 local DISCORD = "https://discord.gg/g8NGM8VUD8"
 local WEBSITE = "https://github.com/Mystery-Center/Mystery-Hub/blob/main/README.md"
 local SUPPORTED = {
@@ -23,10 +23,13 @@ local function t(en, es)
 end
 
 local rgb = Color3.fromRGB
-local BG, CARD, LINE = rgb(20, 12, 34), rgb(30, 18, 50), rgb(62, 38, 98)
+local BG, CARD, LINE = rgb(20, 12, 34), rgb(30, 18, 50), rgb(125, 82, 185)
 local ACCENT, LIGHT = rgb(115, 50, 195), rgb(190, 140, 255)
 local WHITE, GRAY = rgb(240, 234, 250), rgb(150, 132, 176)
 local GREEN, RED, ORANGE = rgb(120, 230, 150), rgb(255, 110, 130), rgb(240, 176, 108)
+
+local LOGO = "rbxthumb://type=Asset&id=115078478026184&w=150&h=150"
+local FONT = "rbxasset://fonts/families/JosefinSans.json"
 
 local ICON = {
     key = 10723416652, check = 10709790644, copy = 10709812159, x = 10747384394,
@@ -45,7 +48,7 @@ end
 
 local function style(obj, radius, color)
     new("UICorner", obj, {CornerRadius = radius or UDim.new(0, 8)})
-    return new("UIStroke", obj, {Color = color or LINE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+    return new("UIStroke", obj, {Color = color or LINE, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
 end
 
 local function box(parent, x, y, w, h, color)
@@ -53,6 +56,7 @@ local function box(parent, x, y, w, h, color)
         Position = UDim2.fromOffset(x, y),
         Size = UDim2.fromOffset(w, h),
         BackgroundColor3 = color or CARD,
+        BackgroundTransparency = 0.35,
         BorderSizePixel = 0,
     })
     style(f)
@@ -67,7 +71,7 @@ local function label(parent, text, x, y, w, h, size, color, bold)
         Text = text,
         TextSize = size,
         TextColor3 = color or WHITE,
-        Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham,
+        FontFace = Font.new(FONT, bold and Enum.FontWeight.Bold or Enum.FontWeight.Medium),
         TextXAlignment = Enum.TextXAlignment.Left,
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
@@ -90,11 +94,12 @@ local function button(parent, x, y, w, h, color)
         BackgroundColor3 = color or CARD,
         BorderSizePixel = 0,
         Text = "",
+        BackgroundTransparency = 0.3,
         AutoButtonColor = false,
     })
     local stroke = style(b, nil, color == ACCENT and LIGHT or LINE)
     local function hover(on)
-        Tween:Create(b, TweenInfo.new(0.15), {BackgroundTransparency = on and 0.25 or 0}):Play()
+        Tween:Create(b, TweenInfo.new(0.15), {BackgroundTransparency = on and 0.1 or 0.3}):Play()
         stroke.Color = (on or color == ACCENT) and LIGHT or LINE
     end
     b.MouseEnter:Connect(function() hover(true) end)
@@ -168,6 +173,11 @@ main.AnchorPoint = Vector2.new(0.5, 0.5)
 main.Position = UDim2.fromScale(0.5, 0.5)
 main.Active = true
 new("UIGradient", main, {Color = ColorSequence.new(rgb(38, 20, 66), BG), Rotation = 60})
+main.BackgroundTransparency = 0.18
+local edge = main:FindFirstChildOfClass("UIStroke")
+edge.Color = Color3.new(1, 1, 1)
+edge.Thickness = 2.5
+new("UIGradient", edge, {Color = ColorSequence.new(LIGHT, ACCENT), Rotation = 45})
 draggable(main)
 
 local scale = new("UIScale", main, {})
@@ -186,7 +196,7 @@ local logo = new("ImageLabel", main, {
     Position = UDim2.fromOffset(28, 24),
     Size = UDim2.fromOffset(46, 46),
     BackgroundColor3 = CARD,
-    Image = "rbxthumb://type=Asset&id=115078478026184&w=150&h=150",
+    Image = LOGO,
 })
 style(logo, UDim.new(0, 12), LIGHT)
 label(main, "Mystery Hub", 86, 26, 200, 24, 22, WHITE, true)
@@ -204,7 +214,7 @@ local input = new("TextBox", inputBack, {
     PlaceholderColor3 = GRAY,
     TextColor3 = WHITE,
     TextSize = 13,
-    Font = Enum.Font.Gotham,
+    FontFace = Font.new(FONT, Enum.FontWeight.Medium),
     TextXAlignment = Enum.TextXAlignment.Left,
     ClearTextOnFocus = false,
     ClipsDescendants = true,
@@ -284,7 +294,12 @@ local website = linkCard(248, "globe", t("Website", "Sitio web"), WEBSITE)
 local bubble = button(gui, 0, 0, 52, 52, ACCENT)
 bubble.Position = UDim2.new(0, 16, 0.5, -26)
 bubble.Visible = false
-image(bubble, "key", 14, 14, 24)
+local bubbleLogo = new("ImageLabel", bubble, {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    Image = LOGO,
+})
+new("UICorner", bubbleLogo, {CornerRadius = UDim.new(0, 14)})
 local bubbleMoved = draggable(bubble)
 
 local function notify(text, color)
