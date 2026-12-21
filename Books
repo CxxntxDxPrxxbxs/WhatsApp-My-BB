@@ -17,8 +17,8 @@ local V, C, R, St = MH.V, MH.C, MH.R, MH.St
 local LocalizationService = game:GetService("LocalizationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
-local VirtualUser = game:GetService("VirtualUser")
 local RunService = game:GetService("RunService")
+local StatsService = game:GetService("Stats")
 local Players = game:GetService("Players")
 
 if not game:IsLoaded() then
@@ -138,16 +138,37 @@ local Strings = {
 		farm_rebirth_reached = "Target reached: %s rebirths.",
 		farm_warn_no_rebirth = "Rebirth remote not found.",
 
+		pk_hour = "Hour",
+		pk_day = "Day",
+		pk_week = "Week",
+		pk_month = "Month",
+		pk_str_section = "Fast Strength",
+		pk_str_desc = "Fast reps and calculator",
+		pk_reps = "Reps per tick (max 100)",
+		pk_start = "Start",
+		pk_session = "Session",
+		pk_calculating = "Calculating...",
+		pk_str_calc = "Strength (approx.)",
+		pk_dur_calc = "Durability (approx.)",
+		pk_reset = "Reset calculator",
+		pk_time = "Time",
+		pk_strength = "Strength",
+		pk_gained = "Gained",
+		pk_durability = "Durability",
+		pk_rb_desc = "Rebirths and calculator",
+		pk_waiting = "Waiting for rebirths...",
+		pk_cycle = "Time per rebirth",
+		pk_rb_calc = "Rebirth calculator",
+		pk_status = "Status",
+		pk_active = "Active",
+		pk_inactive = "Inactive",
+
 		set_language_section = "Language",
 		set_language_desc = "Auto detects your account",
 		set_language = "Language",
 		set_lang_auto = "Auto",
 		set_hub_desc = "General hub options",
 		set_config_desc = "Save, load and auto-load your settings",
-		set_antiafk = "Anti AFK",
-		set_antiafk_desc = "Prevents getting kicked for being idle",
-		set_keybindlist = "Keybind list",
-		set_keybindlist_desc = "Show or hide the keybind list",
 		set_rejoin = "Rejoin server",
 		set_rejoin_desc = "Rejoins the current server",
 		set_transparency = "Transparency",
@@ -294,16 +315,37 @@ local Strings = {
 		farm_rebirth_reached = "Meta alcanzada: %s rebirths.",
 		farm_warn_no_rebirth = "No se encontró el remote de rebirth.",
 
+		pk_hour = "Hora",
+		pk_day = "Día",
+		pk_week = "Semana",
+		pk_month = "Mes",
+		pk_str_section = "Fast Fuerza",
+		pk_str_desc = "Reps rápidas y calculadora",
+		pk_reps = "Reps por tick (máx 100)",
+		pk_start = "Iniciar",
+		pk_session = "Sesión",
+		pk_calculating = "Calculando...",
+		pk_str_calc = "Fuerza (aprox.)",
+		pk_dur_calc = "Durabilidad (aprox.)",
+		pk_reset = "Reiniciar calculadora",
+		pk_time = "Tiempo",
+		pk_strength = "Fuerza",
+		pk_gained = "Ganados",
+		pk_durability = "Durabilidad",
+		pk_rb_desc = "Rebirths y calculadora",
+		pk_waiting = "Esperando rebirths...",
+		pk_cycle = "Tiempo por rebirth",
+		pk_rb_calc = "Calculadora de rebirths",
+		pk_status = "Estado",
+		pk_active = "Activo",
+		pk_inactive = "Inactivo",
+
 		set_language_section = "Idioma",
 		set_language_desc = "Detecta tu cuenta",
 		set_language = "Idioma",
 		set_lang_auto = "Automático",
 		set_hub_desc = "Opciones generales del hub",
 		set_config_desc = "Guarda, carga y autocarga tus ajustes",
-		set_antiafk = "Anti AFK",
-		set_antiafk_desc = "Evita que te kickeen por inactividad",
-		set_keybindlist = "Lista de keybinds",
-		set_keybindlist_desc = "Muestra u oculta la lista de keybinds",
 		set_rejoin = "Reentrar al servidor",
 		set_rejoin_desc = "Vuelve a entrar al servidor actual",
 		set_transparency = "Transparencia",
@@ -508,7 +550,7 @@ do
 	local BRAWL_VIBRATION = 0.6
 
 	local Brawl = nil
-	local Stats = { won = 0, played = 0, current = 0, status = "idle" }
+	local Stats = { won = 0, current = 0, status = "idle" }
 
 	local function getBrawl()
 		if Brawl and Brawl.Parent then
@@ -893,17 +935,7 @@ do
 			lastRockScan = now
 
 			if #rockParts == 0 then
-				if rockEntry.pos then
-					pcall(function()
-						LP:RequestStreamAroundAsync(rockEntry.pos)
-					end)
-					local r = character:FindFirstChild("HumanoidRootPart")
-					if r then
-						r.CFrame = CFrame.new(rockEntry.pos)
-					end
-				else
-					rockWarn(L("farm_warn_no_part", selectedRock))
-				end
+				rockWarn(L("farm_warn_no_part", selectedRock))
 			end
 		end
 
@@ -1208,7 +1240,6 @@ do
 						end
 
 						if wasIn and not (inProgress and started) then
-							Stats.played = Stats.played + 1
 							if lastGood then
 								Stats.won = Stats.won + 1
 							end
@@ -1623,7 +1654,385 @@ do
 end
 
 do
-	Tabs.Packs = function(page, window, library) end
+	local MAX_REPS = 100
+	local PING_LIMIT = 3000
+	local MAX_EQUIPPED_PETS = 13
+	local STR_UPDATE = 10
+	local REBIRTH_CYCLE = 6
+	local REBIRTH_TOLERANCE = 0.75
+	local REBIRTH_EVERY = 2
+	local REBIRTH_WINDOW = 4
+	local REBIRTH_STUCK_TIMEOUT = 10
+
+	local FARM_PETS = {
+        "Omega Overlord",
+        "Swift Samurai",
+        "Winter Seraph",
+        "Peppermint Griffin",
+        "Frosted Cookie Fox",
+        "Glacier Wyrm",
+        "Chainfang Wyvern",
+        "Mythic Boss Pet",
+        "Legendary Boss Pet",
+        "Rainbow Boss Pet",
+        "Epic Boss Pet",
+        "Rare Boss Pet",
+        "Common Boss Pet"
+	}
+
+	local REBIRTH_PETS = { "Eclipse Devourer", "Titanium Hydra", "Tribal Overlord" }
+
+	local function getStat(parentName, statName)
+		local parent = parentName and LP:FindFirstChild(parentName) or LP
+		local stat = parent and parent:FindFirstChild(statName)
+		return stat and tonumber(stat.Value) or 0
+	end
+
+	local function getStrength() return getStat("leaderstats", "Strength") end
+	local function getDurability() return getStat(nil, "Durability") end
+	local function getRebirths() return getStat("leaderstats", "Rebirths") end
+
+	local function getPing()
+		local ok, value = pcall(function()
+			return StatsService.Network.ServerStatsItem["Data Ping"]:GetValue()
+		end)
+		return ok and math.floor(value) or 0
+	end
+
+	local UNITS = { { 1e15, "QA" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }
+
+	local function short(n)
+		n = tonumber(n) or 0
+		for _, u in ipairs(UNITS) do
+			if math.abs(n) >= u[1] then
+				return string.format("%.2f%s", n / u[1], u[2])
+			end
+		end
+		return string.format("%.0f", n)
+	end
+
+	local function full(n)
+		n = tonumber(n) or 0
+		local text = string.format("%.0f", n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		text = text:gsub("^(%-?),", "%1")
+		if math.abs(n) < 1000 then
+			return text
+		end
+		return text .. " [" .. short(n) .. "]"
+	end
+
+	local function duration(s)
+		s = math.max(0, math.floor(s))
+		return string.format("%dd %dh %dm %ds", s // 86400, s % 86400 // 3600, s % 3600 // 60, s % 60)
+	end
+
+	local function rates(perSecond, formatter, prefix)
+		local hourly = math.max(0, perSecond) * 3600
+		return table.concat({
+			L("pk_hour") .. " = " .. prefix .. formatter(hourly),
+			L("pk_day") .. " = " .. prefix .. formatter(hourly * 24),
+			L("pk_week") .. " = " .. prefix .. formatter(hourly * 168),
+			L("pk_month") .. " = " .. prefix .. formatter(hourly * 720),
+		}, "\n")
+	end
+
+	local function getRemote(name)
+		local events = ReplicatedStorage:FindFirstChild("rEvents")
+		return events and events:FindFirstChild(name)
+	end
+
+	local function petsByName()
+		local list, byName = {}, {}
+		local folder = LP:FindFirstChild("petsFolder")
+		if folder then
+			for _, group in ipairs(folder:GetChildren()) do
+				if group:IsA("Folder") then
+					for _, pet in ipairs(group:GetChildren()) do
+						table.insert(list, pet)
+						byName[pet.Name] = byName[pet.Name] or {}
+						table.insert(byName[pet.Name], pet)
+					end
+				end
+			end
+		end
+		return list, byName
+	end
+
+	local function swapPets(names)
+		local equipEvent = getRemote("equipPetEvent")
+		if not equipEvent then
+			return
+		end
+		local list, byName = petsByName()
+		for _, pet in ipairs(list) do
+			pcall(equipEvent.FireServer, equipEvent, "unequipPet", pet)
+		end
+		task.wait(0.1)
+		local equipped = 0
+		for _, name in ipairs(names) do
+			for _, pet in ipairs(byName[name] or {}) do
+				if equipped >= MAX_EQUIPPED_PETS then
+					return
+				end
+				pcall(equipEvent.FireServer, equipEvent, "equipPet", pet)
+				equipped = equipped + 1
+			end
+		end
+	end
+
+	local function requiredStrength()
+		local ultimates = LP:FindFirstChild("ultimatesFolder")
+		local value = ultimates and ultimates:FindFirstChild("Golden Rebirth")
+		local golden = value and tonumber(value.Value) or 0
+		local base = 10000 + 2500 * getRebirths()
+		if golden >= 1 and golden <= 5 then
+			base = base * (1 - golden * 0.1)
+		end
+		return math.floor(base)
+	end
+
+	Tabs.Packs = function(page, window, library)
+		local gen = MH.Gen
+
+		local strSec = page:Section({
+			Name = L("pk_str_section"),
+			Description = L("pk_str_desc"),
+			Icon = "flame",
+			Side = 1,
+		})
+
+		local repsPerTick = MAX_REPS
+		local strOn, strSession = false, 0
+		local active = 0
+		local gainedStr, gainedDur = 0, 0
+		local lastStr, lastDur = 0, 0
+		local nextCalc = STR_UPDATE
+
+		strSec:Textbox({
+			Name = L("pk_reps"),
+			Flag = "Packs_Reps",
+			Placeholder = tostring(MAX_REPS),
+			Numeric = true,
+			Finished = true,
+			Callback = function(value)
+				local n = tonumber(value)
+				if n and n >= 1 then
+					repsPerTick = math.min(math.floor(n), MAX_REPS)
+				end
+			end,
+		})
+
+		H.Toggle(strSec, {
+			Name = L("pk_start"),
+			Flag = "Packs_FastReps",
+			Default = false,
+			Callback = function(on)
+				strOn = on
+				strSession = strSession + 1
+				if not on then
+					return
+				end
+				local session = strSession
+				lastStr, lastDur = getStrength(), getDurability()
+
+				task.spawn(function()
+					local event, ping, nextPing = nil, 0, 0
+					while strOn and strSession == session and MH.Gen == gen do
+						local now = os.clock()
+						if now >= nextPing then
+							nextPing = now + 0.25
+							ping = getPing()
+						end
+						if ping < PING_LIMIT then
+							if not event or not event.Parent then
+								event = LP:FindFirstChild("muscleEvent")
+							end
+							if event then
+								for _ = 1, repsPerTick do
+									event:FireServer("rep")
+								end
+							end
+						end
+						task.wait()
+					end
+				end)
+			end,
+		})
+
+		local strInfo = strSec:Paragraph({ Name = L("pk_session"), Text = "", Icon = "activity" })
+		local calculating = L("pk_calculating")
+		local strRate = strSec:Paragraph({ Name = L("pk_str_calc"), Text = calculating, Icon = "trophy" })
+		local durRate = strSec:Paragraph({ Name = L("pk_dur_calc"), Text = calculating, Icon = "database" })
+
+		strSec:Button({
+			Name = L("pk_reset"),
+			Icon = "rotate-ccw",
+			Callback = function()
+				active, gainedStr, gainedDur, nextCalc = 0, 0, 0, STR_UPDATE
+				lastStr, lastDur = getStrength(), getDurability()
+				strRate:SetText(calculating)
+				durRate:SetText(calculating)
+			end,
+		})
+
+		task.spawn(function()
+			local previous = os.clock()
+			while MH.Gen == gen do
+				task.wait(0.5)
+				local now = os.clock()
+				local delta = now - previous
+				previous = now
+				local str, dur = getStrength(), getDurability()
+
+				if strOn then
+					active = active + delta
+					gainedStr = gainedStr + math.max(0, str - lastStr)
+					gainedDur = gainedDur + math.max(0, dur - lastDur)
+					if active >= nextCalc then
+						nextCalc = active + STR_UPDATE
+						strRate:SetText(rates(gainedStr / active, full, "≈ "))
+						durRate:SetText(rates(gainedDur / active, full, "≈ "))
+					end
+				end
+				lastStr, lastDur = str, dur
+
+				strInfo:SetText(table.concat({
+					L("pk_time") .. ": " .. duration(active),
+					"Ping: " .. getPing() .. " ms",
+					L("pk_strength") .. ": " .. full(str),
+					L("pk_gained") .. ": " .. full(gainedStr),
+					L("pk_durability") .. ": " .. full(dur),
+					L("pk_gained") .. ": " .. full(gainedDur),
+				}, "\n"))
+			end
+		end)
+
+		local rbSec = page:Section({
+			Name = "Fast Rebirth",
+			Description = L("pk_rb_desc"),
+			Icon = "refresh-cw",
+			Side = 2,
+		})
+
+		local rbOn, rbSession = false, 0
+		local rbStart, rbElapsed, rbInitial = 0, 0, getRebirths()
+		local events = {}
+		local sinceCalc = 0
+		local shownCycle, shownPerCycle = nil, nil
+		local rbInfo, rbRate
+
+		local waiting = L("pk_waiting")
+
+		local function onRebirth()
+			table.insert(events, { time = os.clock(), count = getRebirths() })
+			while #events > REBIRTH_WINDOW + 1 do
+				table.remove(events, 1)
+			end
+			if #events < 2 then
+				return
+			end
+
+			sinceCalc = sinceCalc + 1
+			if sinceCalc < REBIRTH_EVERY then
+				return
+			end
+			sinceCalc = 0
+
+			local first, last = events[1], events[#events]
+			local cycles = #events - 1
+			local cycle = (last.time - first.time) / cycles
+			local perCycle = (last.count - first.count) / cycles
+			if math.abs(cycle - REBIRTH_CYCLE) <= REBIRTH_TOLERANCE then
+				cycle = REBIRTH_CYCLE
+			end
+
+			if shownCycle and perCycle == shownPerCycle and math.abs(cycle - shownCycle) < 0.5 then
+				return
+			end
+			shownCycle, shownPerCycle = cycle, perCycle
+
+			rbRate:SetText(string.format("%s: %.1fs\n", L("pk_cycle"), cycle)
+				.. rates(perCycle / cycle, full, ""))
+		end
+
+		H.Toggle(rbSec, {
+			Name = "Fast Rebirth",
+			Flag = "Packs_FastRebirth",
+			Default = false,
+			Callback = function(on)
+				rbSession = rbSession + 1
+				if not on then
+					if rbOn then
+						rbElapsed = os.clock() - rbStart
+					end
+					rbOn = false
+					return
+				end
+
+				rbOn = true
+				rbStart, rbInitial = os.clock(), getRebirths()
+				events, sinceCalc = {}, 0
+				shownCycle, shownPerCycle = nil, nil
+				rbRate:SetText(waiting)
+
+				local session = rbSession
+				local function running()
+					return rbOn and rbSession == session and MH.Gen == gen
+				end
+
+				task.spawn(function()
+					while running() do
+						local needed = requiredStrength()
+						swapPets(FARM_PETS)
+
+						local event = LP:FindFirstChild("muscleEvent")
+						while event and running() and getStrength() < needed do
+							for _ = 1, 10 do
+								event:FireServer("rep")
+							end
+							task.wait()
+						end
+
+						if running() then
+							swapPets(REBIRTH_PETS)
+							local old = getRebirths()
+							local remote = getRemote("rebirthRemote")
+							local started = os.clock()
+							repeat
+								if remote then
+									pcall(remote.InvokeServer, remote, "rebirthRequest")
+								end
+								task.wait(0.1)
+							until getRebirths() > old or not running()
+								or os.clock() - started > REBIRTH_STUCK_TIMEOUT
+
+							if running() and getRebirths() > old then
+								onRebirth()
+							end
+						end
+						task.wait()
+					end
+				end)
+			end,
+		})
+
+		rbInfo = rbSec:Paragraph({ Name = L("pk_session"), Text = "", Icon = "activity" })
+		rbRate = rbSec:Paragraph({ Name = L("pk_rb_calc"), Text = waiting, Icon = "trophy" })
+
+		task.spawn(function()
+			while MH.Gen == gen do
+				local current = getRebirths()
+				local elapsed = rbOn and os.clock() - rbStart or rbElapsed
+				rbInfo:SetText(table.concat({
+					L("pk_time") .. ": " .. duration(elapsed),
+					"Rebirths: " .. full(current),
+					L("pk_gained") .. ": " .. full(current - rbInitial),
+					L("pk_status") .. ": " .. (rbOn and L("pk_active") or L("pk_inactive")),
+				}, "\n"))
+				task.wait(1)
+			end
+		end)
+	end
 end
 
 do
@@ -1752,7 +2161,6 @@ do
 			return ok
 		end
 
-		-- Idioma
 		local lang = page:Section({
 			Name = L("set_language_section"),
 			Description = L("set_language_desc"),
@@ -1781,7 +2189,6 @@ do
 			end,
 		})
 
-		-- Hub (Anti AFK y Keybind list ya vienen integrados en el UI, por eso se quitaron)
 		local hub = page:Section({
 			Name = L("set_hub_section"),
 			Description = L("set_hub_desc"),
@@ -1886,7 +2293,6 @@ do
 			end,
 		})
 
-		-- Mystery AI
 		local ai = page:Section({
 			Name = L("set_ai_section"),
 			Description = L("set_ai_desc"),
@@ -1915,7 +2321,6 @@ do
 			end,
 		})
 
-		-- Configuracion
 		local cfg = page:Section({
 			Name = L("set_configuration"),
 			Description = L("set_config_desc"),
