@@ -3850,6 +3850,20 @@ SOFTWARE.
 			return Library:Connect(self.Instance.MouseLeave, Function)
 		end
 
+		function Library:HeaderFlash(button)
+			local image=button:FindFirstChildOfClass("ImageLabel")
+			if not image then return end
+			local tween
+			button.Activated:Connect(function()
+				task.defer(function()
+					if not image.Parent or not Library then return end
+					if tween then tween:Cancel() end
+					image.ImageColor3=Color3.fromRGB(176,77,235)
+					tween=TweenService:Create(image,TweenInfo.new(.26,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{ImageColor3=Library.Theme.Text})
+					tween:Play()
+				end)
+			end)
+		end
 		function Library:BindHighlight(button,kind)
 			button.AutoButtonColor=false
 			local wash=Instance.new("Frame")
@@ -5726,13 +5740,27 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 					local pending
 					local function position(x,y)
 
-						local slack = IsMobile and 0 or Window.DragSlack
+						local slack = Window.DragSlack
 						if slack == nil then
 							slack = math.max(width, height) * Zoom.Scale
 						end
 						local px=math.clamp(x,-slack,math.max(0,limitX-width*Zoom.Scale)+slack)
 						if Window.AISide then px=math.clamp(px,4,math.max(4,limitX-(width+416)*Zoom.Scale-4)) end
 						local py=math.clamp(y,gap-slack,math.max(gap,limitY-height*Zoom.Scale)+slack)
+						if IsMobile then
+							local scale=Zoom.Scale
+							local span=width*scale
+							local keep=math.min(span,math.max(112,span*.48))
+							if not Window.AISide then px=math.clamp(x,keep-span,math.max(0,limitX-keep)) end
+							local reach=math.min(limitY,math.max(36,55*scale))
+							py=math.clamp(y,-height*scale*.48,limitY-reach)
+							if Window.DragEdge then
+								local edge=Window.DragEdge
+								edge.Visible=Window.IsOpen and py+55*scale<math.min(32,50*scale)
+								edge.Position=UDim2.fromOffset(math.round(math.max(0,px)),0)
+								edge.Size=UDim2.fromOffset(math.max(1,math.floor(math.min(limitX,px+span)-math.max(0,px))),24)
+							end
+						end
 						Dock.Position=UDim2.fromOffset(math.floor(px+.5),math.floor(py+.5))
 						if Window.PlaceBar then Window.PlaceBar() end
 					end
@@ -5908,7 +5936,7 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 						end
 					end
 					function Window:_BindLayout()
-						local function begin(input)
+						local function begin(input,edge)
 						if Library.Modal then return end
 							if pointer or not Window.IsOpen or Window.IsFullscreen or not header then
 								return
@@ -5917,11 +5945,30 @@ if self.UnusedHolder then self.UnusedHolder:Clean() end
 							if kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1 then
 								return
 							end
-							if input.Position.Y-main.AbsolutePosition.Y > header*Zoom.Scale then return end
+							if not edge and input.Position.Y-main.AbsolutePosition.Y > header*Zoom.Scale then return end
 
 							pointer, start = input, input.Position
 
 							origin=Vector2.new(Dock.Position.X.Offset,Dock.Position.Y.Offset)
+						end
+						if IsMobile then
+							local edge=Instance.new("Frame")
+							edge.Name="DragEdge"
+							edge.BackgroundTransparency=1
+							edge.Active=true
+							edge.Visible=false
+							edge.ZIndex=15
+							edge.Parent=holder
+							Window.DragEdge=edge
+							local grip=Instance.new("Frame")
+							grip.AnchorPoint=Vector2.new(.5,.5)
+							grip.Position=UDim2.fromScale(.5,.5)
+							grip.Size=UDim2.fromOffset(50,4)
+							grip.BorderSizePixel=0
+							grip.BackgroundColor3=Library.Theme.Accent
+							Instance.new("UICorner",grip).CornerRadius=UDim.new(1,0)
+							grip.Parent=edge
+							Library:Connect(edge.InputBegan,function(i) begin(i,true) end)
 						end
 						Items.Brand:Connect("InputBegan",function(i) begin(i) end)
 
@@ -6867,7 +6914,7 @@ end
 				Items["SettingsIcon"] = Instances:Create("ImageLabel", {
 					Parent = Items["SettingsButton"].Instance,
 					Name = elementName(),
-					ImageColor3 = Library.Theme.Accent,
+					ImageColor3 = Library.Theme.Text,
 					ImageTransparency=0,
 					BorderColor3 = FromRGB(0, 0, 0),
 					Size=UDim2.fromOffset(19,19),
@@ -6879,10 +6926,10 @@ end
 					BorderSizePixel = 0,
 					BackgroundColor3 = FromRGB(255, 255, 255),
 				})
-				Items["SettingsIcon"]:AddToTheme({ ImageColor3 = "Accent" })
+				Items["SettingsIcon"]:AddToTheme({ ImageColor3 = "Text" })
 
 				for _,name in ipairs({"Settings","Search","Close","Minimize"}) do
-					if Items[name.."Button"] then Library:BindHighlight(Items[name.."Button"].Instance,name) end
+					if Items[name.."Button"] then Library:HeaderFlash(Items[name.."Button"].Instance)  Library:BindHighlight(Items[name.."Button"].Instance,name) end
 				end
 
 					Items.SettingsButton:Connect("Activated", function()
@@ -7501,6 +7548,7 @@ end
 					return
 				end
 				self.IsOpen=open
+				if self.DragEdge then self:MoveBy(0,0) end
 				if not open and self.ShowAI then
 					self.ResumeAI=self.AIOpen==true or self.ResumeAI
 					self:ShowAI(false)
@@ -15502,7 +15550,8 @@ local Mount = function(Config)
 			local trigger=make("TextButton",items.MainFrame.Instance,{Name="MysteryAI",AnchorPoint=Vector2.new(1,0),AutoButtonColor=false,Size=UDim2.fromOffset(35,35)})
 			items.AIButton={Instance=trigger}
 			local spark=Library:GetCustomIcon("sparkles") or Library:GetCustomIcon("star")
-			make("ImageLabel",trigger,{Image=spark.Url,Size=UDim2.fromOffset(20,20),Position=UDim2.fromOffset(7,7)},{ImageColor3="Accent"})
+			make("ImageLabel",trigger,{Image=spark.Url,Size=UDim2.fromOffset(20,20),Position=UDim2.fromOffset(7,7)},{ImageColor3="Text"})
+			Library:HeaderFlash(trigger)
 			Library:BindHighlight(trigger,"AI")
 			local function surface() return Library.Theme.Background end
 			local function well() return Library.Theme.Element end
@@ -16291,7 +16340,12 @@ local Mount = function(Config)
 				if not attached then
 					place(Vector2.new(bar.Position.X.Offset,bar.Position.Y.Offset))
 				elseif k>=.999 then
-					place(anchor())
+					local point=anchor()
+					if IsMobile then
+						bar.Position=UDim2.fromOffset(math.round(point.X),math.round(point.Y))
+					else
+						place(point)
+					end
 				else
 					local dock=Window.Dock
 					local pos=Window.Shell.Position
@@ -16562,8 +16616,9 @@ local Mount = function(Config)
 		items.PaletteButton={Instance=paint}
 		local icon=Library:GetCustomIcon("palette")
 		make("ImageLabel",paint,{Image=icon.Url,ImageRectOffset=icon.ImageRectOffset or Vector2.zero,ImageRectSize=icon.ImageRectSize or Vector2.zero,
-			Size=UDim2.fromOffset(19,19),Position=UDim2.fromOffset(8,8)},{ImageColor3="Accent"})
-		Library:BindHighlight(paint,"Palette")
+			Size=UDim2.fromOffset(19,19),Position=UDim2.fromOffset(8,8)},{ImageColor3="Text"})
+		Library:HeaderFlash(paint)
+			Library:BindHighlight(paint,"Palette")
 		paint.Activated:Connect(switch)
 		Window.ThemeButton=button(colors,"Theme",66,switch)
 		label(colors,"Accent color",18,117,190,30,14).TextXAlignment=Enum.TextXAlignment.Left
@@ -16735,5 +16790,5 @@ return {
 	Assets = Assets,
 	Config = Defaults,
 	Theme = Settings,
-	Version = "2.0.12",
+	Version = "2.0.13",
 }
