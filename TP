@@ -12,7 +12,6 @@ local WEBSITE = "https://github.com/Mystery-Center/Mystery-Hub/blob/main/README.
 local SUPPORTED = {
     [1268927906] = true,
 }
-local SAVE_FILE = "MysteryHubKey.txt"
 
 local spanish = false
 pcall(function()
@@ -386,9 +385,6 @@ local function check()
         status.Text = t("Active", "Activa")
         status.TextColor3 = GREEN
         notify(t("Correct key, welcome!", "Key correcta, ¡bienvenido!"), GREEN)
-        pcall(function()
-            writefile(SAVE_FILE, key)
-        end)
         task.spawn(onSuccess)
     elseif key == "" then
         notify(t("Write a key first", "Primero escribe una key"), ORANGE)
@@ -418,12 +414,5 @@ bubble.Activated:Connect(function()
     if not bubbleMoved() then
         bubble.Visible = false
         main.Visible = true
-    end
-end)
-
-pcall(function()
-    if isfile(SAVE_FILE) then
-        input.Text = readfile(SAVE_FILE)
-        check()
     end
 end)
