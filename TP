@@ -148,7 +148,7 @@ local function draggable(obj)
         end
     end)
     connect(UIS.InputChanged, function(input)
-        if not active then
+        if not active or (obj:GetAttribute("Locked")) then
             return
         end
         local mouse = active.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement
@@ -291,6 +291,63 @@ end
 local discord = linkCard(190, "discord", "Discord", DISCORD)
 local website = linkCard(248, "globe", t("Website", "Sitio web"), WEBSITE)
 
+label(main, t("Transparency", "Transparencia"), 385, 306, 84, 20, 11, GRAY)
+local hit = new("TextButton", main, {
+    Position = UDim2.fromOffset(477, 302),
+    Size = UDim2.fromOffset(96, 28),
+    BackgroundTransparency = 1,
+    Text = "",
+})
+local track = new("Frame", hit, {
+    Position = UDim2.new(0, 0, 0.5, -3),
+    Size = UDim2.new(1, 0, 0, 6),
+    BackgroundColor3 = LINE,
+    BorderSizePixel = 0,
+})
+new("UICorner", track, {CornerRadius = UDim.new(1, 0)})
+local knob = new("Frame", track, {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Size = UDim2.fromOffset(16, 16),
+    BackgroundColor3 = LIGHT,
+    BorderSizePixel = 0,
+})
+new("UICorner", knob, {CornerRadius = UDim.new(1, 0)})
+
+local function setTransparency(a)
+    a = math.clamp(a, 0, 1)
+    knob.Position = UDim2.fromScale(a, 0.5)
+    main.BackgroundTransparency = a * 0.7
+    for _, o in ipairs(main:GetChildren()) do
+        if o:IsA("Frame") and o.Size.Y.Offset > 1 then
+            o.BackgroundTransparency = 0.1 + a * 0.75
+        end
+    end
+end
+setTransparency(0.25)
+
+local sliding
+local function slide(pos)
+    setTransparency((pos.X - track.AbsolutePosition.X) / track.AbsoluteSize.X)
+end
+hit.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+        sliding = i
+        main:SetAttribute("Locked", true)
+        slide(i.Position)
+    end
+end)
+connect(UIS.InputChanged, function(i)
+    if sliding and (i == sliding or (sliding.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseMovement)) then
+        slide(i.Position)
+    end
+end)
+connect(UIS.InputEnded, function(i)
+    if sliding and i.UserInputType == sliding.UserInputType then
+        sliding = nil
+        main:SetAttribute("Locked", false)
+    end
+end)
+
 local bubble = button(gui, 0, 0, 52, 52, ACCENT)
 bubble.Position = UDim2.new(0, 16, 0.5, -26)
 bubble.Visible = false
@@ -316,8 +373,6 @@ local function copyLink(text)
 end
 
 local function onSuccess()
-    task.wait(1.5)
-    gui:Destroy()
 end
 
 local unlocked = false
